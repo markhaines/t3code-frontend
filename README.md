@@ -34,8 +34,7 @@
 >
 > ```bash
 > git clone https://github.com/markhaines/t3code-frontend.git && cd t3code-frontend
-> npx -y pnpm@12.26.0 --version >/dev/null   # needs node + pnpm
-> ./scripts/build-from-source.sh v0.1.17      # vp comes from build-tmp/node_modules/.bin, see below
+> ./scripts/build-from-source.sh v0.1.17      # needs git, node and pnpm
 > ```
 >
 > If `vp` is not on your PATH, run it with `PATH="$PWD/build-tmp/node_modules/.bin:$PWD/build-tmp/apps/web/node_modules/.bin:$PATH"` in front.
