@@ -19,6 +19,14 @@ fi
 echo "Applying sidebar integration patch: $(basename "$PATCH_FILE")"
 git -C "$WORK_DIR" apply "$PATCH_FILE"
 
+# Mark: extra mods, one patch each, layered on the Kanban patch in filename order.
+# A mod that no longer applies after a T3 update fails the build: rebase or delete it.
+for MOD in "$ROOT_DIR"/patches/mods/"${T3_TAG}"-*.patch; do
+  [ -f "$MOD" ] || continue
+  echo "Applying mod: $(basename "$MOD")"
+  git -C "$WORK_DIR" apply "$MOD"
+done
+
 echo "Copying Kanban overlay..."
 cp -R "$ROOT_DIR/overlay/." "$WORK_DIR/"
 
