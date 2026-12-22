@@ -84,7 +84,7 @@ export function KanbanProjectsView({
                   </span>
                 ) : null}
                 <span>
-                  {tk(lang, `活跃 ${proj.items.length} 条`, `${proj.items.length} active`)}
+                  {tk(lang, `活跃 ${proj.items.length}`, `${proj.items.length} active`)}
                 </span>
               </div>
 
@@ -109,7 +109,7 @@ export function KanbanProjectsView({
                         <input
                           autoFocus
                           dir="auto"
-                          aria-label="编辑对话名称"
+                          aria-label="Edit thread name"
                           defaultValue={item.thread.title}
                           onClick={(e) => e.stopPropagation()}
                           onDoubleClick={(e) => e.stopPropagation()}
@@ -144,7 +144,7 @@ export function KanbanProjectsView({
                         {!isEditingRow ? (
                           <button
                             type="button"
-                            aria-label="重命名对话"
+                            aria-label="Rename thread"
                             onClick={() => onStartRename(item.key)}
                             className="hidden rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground group-hover/proj-row:inline-flex"
                           >
@@ -208,7 +208,7 @@ export function KanbanListView({
           <span className="text-muted-foreground">
             {tk(
               lang,
-              `活跃 ${items.length} 条 · 已勾选 ${selectedKeys.size} 条`,
+              `活跃 ${items.length} 条 · 已勾选 ${selectedKeys.size}`,
               `${items.length} active · ${selectedKeys.size} selected`,
             )}
           </span>
@@ -253,7 +253,7 @@ export function KanbanListView({
                   <input
                     autoFocus
                     dir="auto"
-                    aria-label="编辑对话名称"
+                    aria-label="Edit thread name"
                     defaultValue={item.thread.title}
                     onClick={(e) => e.stopPropagation()}
                     onDoubleClick={(e) => e.stopPropagation()}
@@ -285,7 +285,7 @@ export function KanbanListView({
                 <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                   <button
                     type="button"
-                    aria-label="重命名对话"
+                    aria-label="Rename thread"
                     onClick={() => onStartRename(item.key)}
                     className="rounded border border-border p-1 text-muted-foreground hover:text-foreground"
                   >

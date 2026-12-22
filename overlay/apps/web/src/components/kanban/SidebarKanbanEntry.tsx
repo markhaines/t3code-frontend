@@ -68,7 +68,7 @@ export const SidebarKanbanEntry = memo(function SidebarKanbanEntry() {
     >
       <span className="flex min-w-0 items-center gap-2">
         <KanbanSquareIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-        <span className="truncate">{"活动看板"}</span>
+        <span className="truncate">{"Kanban"}</span>
       </span>
       <span className="flex shrink-0 items-center gap-1 text-2xs tabular-nums">
         {runningCount > 0 ? (

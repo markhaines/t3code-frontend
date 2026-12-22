@@ -162,7 +162,7 @@ export function KanbanNewTaskModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="新建任务"
+      aria-label="New task"
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-md"
     >
@@ -194,7 +194,7 @@ export function KanbanNewTaskModal({
         {/* Top bar */}
         <div className="flex items-center justify-between gap-2 border-b border-border/55 px-6 py-3.5">
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <span>{tk(lang, "新建任务", "New task")}</span>
+            <span>{tk(lang, "New task", "New task")}</span>
             {dragOver ? (
               <span className="rounded-full bg-primary/15 px-2 py-0.5 text-2xs font-medium text-primary">
                 {tk(lang, "松开即可附加图片或文件", "Drop to attach files")}
@@ -352,7 +352,7 @@ export function KanbanNewTaskModal({
                 value={prompt}
                 textareaRef={promptRef}
                 onChange={setPrompt}
-                label={tk(lang, "新建任务", "New task")}
+                label={tk(lang, "New task", "New task")}
               />
             ) : null}
           </div>

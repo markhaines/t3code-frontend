@@ -68,6 +68,7 @@ export function KanbanUpdateBadge() {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- silently checks GitHub releases/latest at most once every 24h
   useEffect(() => {
+    return; // local: update check off, we build from source
     const cached = loadCachedCheck();
     if (cached && Date.now() - cached.checkedAt < CHECK_INTERVAL_MS) {
       return;

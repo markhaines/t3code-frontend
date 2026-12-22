@@ -161,7 +161,7 @@ export function KanbanThreadCard({
       >
         <button
           type="button"
-          aria-label="进入完整对话"
+          aria-label="Open full thread"
           onClick={() => onOpenFull(item)}
           className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-2xs font-medium text-primary hover:bg-muted"
         >
@@ -191,7 +191,7 @@ export function KanbanThreadCard({
         )}
         <button
           type="button"
-          aria-label="重命名对话"
+          aria-label="Rename thread"
           onClick={() => onStartRename(item.key)}
           className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
         >
@@ -199,7 +199,7 @@ export function KanbanThreadCard({
         </button>
         <button
           type="button"
-          aria-label={item.thread.pinnedAt ? "取消置顶" : "置顶"}
+          aria-label={item.thread.pinnedAt ? "Unpin" : "Pin"}
           onClick={() => onTogglePin(item)}
           className={cn(
             "rounded-md p-1 hover:bg-muted",
@@ -211,7 +211,7 @@ export function KanbanThreadCard({
         {collections.length > 0 ? (
           <button
             type="button"
-            aria-label="加入专题合集"
+            aria-label="Add to topic"
             onClick={() => onToggleTagMenu(item.key)}
             className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
@@ -246,7 +246,7 @@ export function KanbanThreadCard({
           })}
           <button
             type="button"
-            aria-label="关闭专题选择"
+            aria-label="Close topic picker"
             onClick={onCloseTagMenu}
             className="ml-auto text-2xs text-muted-foreground hover:text-foreground"
           >
@@ -259,7 +259,7 @@ export function KanbanThreadCard({
         <input
           autoFocus
           dir="auto"
-          aria-label="编辑对话名称"
+          aria-label="Edit thread name"
           defaultValue={item.thread.title}
           onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}
@@ -285,7 +285,7 @@ export function KanbanThreadCard({
           ) : hasGreenDoneCheck ? (
             <CircleCheckIcon className="mr-1.5 inline-block size-3.5 align-[-2px] text-success" />
           ) : null}
-          {item.thread.title || "(无标题)"}
+          {item.thread.title || "(untitled)"}
         </div>
       )}
 

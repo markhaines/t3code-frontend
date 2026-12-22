@@ -84,13 +84,13 @@ export async function stageKanbanFiles(
   const remainingSlots = Math.max(0, MAX_KANBAN_ATTACHMENTS - existingCount);
 
   if (remainingSlots === 0 && rawFiles.length > 0) {
-    warnings.push(`单次最多附加 ${MAX_KANBAN_ATTACHMENTS} 个图片或文件`);
+    warnings.push(`At most ${MAX_KANBAN_ATTACHMENTS} images or files per message`);
     return { added, warnings };
   }
 
   for (const sourceFile of rawFiles) {
     if (added.length >= remainingSlots) {
-      warnings.push(`已达单次附件上限（${MAX_KANBAN_ATTACHMENTS} 个），多余文件已跳过`);
+      warnings.push(`Attachment limit reached (${MAX_KANBAN_ATTACHMENTS}), extra files skipped`);
       break;
     }
 
@@ -119,14 +119,14 @@ export async function stageKanbanFiles(
       }
       // If image couldn't be compressed/decoded (e.g. special format), fall through as generic file if within limit
       if (normalized.size > PROVIDER_SEND_TURN_MAX_FILE_BYTES) {
-        warnings.push(`${normalized.name || "图片"} 体积过大，无法附加`);
+        warnings.push(`${normalized.name || "Image"} is too large to attach`);
         continue;
       }
     }
 
     if (normalized.size > PROVIDER_SEND_TURN_MAX_FILE_BYTES) {
       warnings.push(
-        `${normalized.name || "文件"} 超过 ${formatFileBytes(PROVIDER_SEND_TURN_MAX_FILE_BYTES)} 限制`,
+        `${normalized.name || "File"} exceeds ${formatFileBytes(PROVIDER_SEND_TURN_MAX_FILE_BYTES)} limit`,
       );
       continue;
     }
@@ -171,14 +171,14 @@ export async function uploadKanbanAttachmentsForTurn(
     if (uploaded && uploaded.length === attachments.length) {
       return uploaded;
     }
-    throw new Error("部分图片或文件上传失败，请检查目标机器连接后重试");
+    throw new Error("Some images or files failed to upload. Check that machine is connected, then try again");
   }
 
   // Fallback for servers without upload capability: inline images as data URLs
   const result: KanbanUploadedAttachment[] = [];
   for (const att of attachments) {
     if (att.type !== "image") {
-      throw new Error(`目标机器暂不支持直接上传非图片文件：${att.name}`);
+      throw new Error(`That machine does not accept non-image files: ${att.name}`);
     }
     result.push({
       type: "image",
@@ -282,7 +282,7 @@ export function KanbanAttachmentTray({
             <img src={att.previewUrl} alt={att.name} className="size-full object-cover" />
             <button
               type="button"
-              aria-label={`移除 ${att.name}`}
+              aria-label={`Remove ${att.name}`}
               onClick={() => onRemove(att.id)}
               className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-background/85 text-foreground shadow-xs hover:bg-destructive hover:text-destructive-foreground"
             >
@@ -299,7 +299,7 @@ export function KanbanAttachmentTray({
             <span className="shrink-0 text-muted-foreground">{formatFileBytes(att.sizeBytes)}</span>
             <button
               type="button"
-              aria-label={`移除 ${att.name}`}
+              aria-label={`Remove ${att.name}`}
               onClick={() => onRemove(att.id)}
               className="ml-0.5 shrink-0 rounded-full p-0.5 text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
             >
@@ -321,7 +321,7 @@ interface KanbanAttachButtonProps {
 export function KanbanAttachButton({
   onFilesSelected,
   disabled = false,
-  label = "图片/文件",
+  label = "Images/files",
 }: KanbanAttachButtonProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -343,7 +343,7 @@ export function KanbanAttachButton({
       <button
         type="button"
         disabled={disabled}
-        aria-label="添加图片或文件"
+        aria-label="Add images or files"
         onClick={() => inputRef.current?.click()}
         className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 text-2xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
       >

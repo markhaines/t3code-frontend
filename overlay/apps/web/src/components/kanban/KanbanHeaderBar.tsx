@@ -164,11 +164,11 @@ export function KanbanHeaderBar({
 
           <Button
             size="xs"
-            aria-label={tk(lang, "新建任务 (N)", "New task (N)")}
+            aria-label={tk(lang, "New task (N)", "New task (N)")}
             onClick={onOpenNewTask}
           >
             <PlusIcon className="size-3.5" />
-            {tk(lang, "新建任务", "New task")}
+            {tk(lang, "New task", "New task")}
           </Button>
         </div>
       </WorkspacePageHeader>
@@ -290,7 +290,7 @@ export function KanbanHeaderBar({
                 </button>
                 <button
                   type="button"
-                  aria-label="切换专题验收状态"
+                  aria-label="Toggle topic review status"
                   onClick={() => onCycleCollectionStatus(c.id)}
                   className="rounded bg-background/70 px-1 text-2xs hover:text-foreground"
                 >
@@ -298,7 +298,7 @@ export function KanbanHeaderBar({
                 </button>
                 <button
                   type="button"
-                  aria-label="删除专题"
+                  aria-label="Delete topic"
                   onClick={() => onDeleteCollection(c.id)}
                   className="opacity-55 hover:opacity-100"
                 >
@@ -319,11 +319,11 @@ export function KanbanHeaderBar({
                   if (e.key === "Enter") onCreateCollection();
                   if (e.key === "Escape") setAddingCollection(false);
                 }}
-                placeholder="专题名，如 业财库"
+                placeholder="Topic name, e.g. Finance"
                 className="h-6.5 w-28 rounded-md border border-ring bg-card px-2 text-2xs outline-none"
               />
               <Button size="xs" onClick={onCreateCollection}>
-                {"存"}
+                {"Save"}
               </Button>
             </div>
           ) : (
@@ -333,7 +333,7 @@ export function KanbanHeaderBar({
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-2xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
               <TagIcon className="size-2.5" />
-              {"专题"}
+              {"Topic"}
             </button>
           )}
 

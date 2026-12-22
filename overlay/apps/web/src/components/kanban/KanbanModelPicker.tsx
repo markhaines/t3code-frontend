@@ -91,7 +91,7 @@ export function KanbanModelPicker({
         )}
       >
         <CpuIcon className="size-3 shrink-0 opacity-70" />
-        <span>{"加载模型中…"}</span>
+        <span>{"Loading models…"}</span>
       </span>
     );
   }

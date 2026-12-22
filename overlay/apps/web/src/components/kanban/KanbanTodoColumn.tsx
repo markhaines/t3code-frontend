@@ -65,7 +65,7 @@ export function KanbanTodoColumn({
         <div className="flex shrink-0 items-center gap-0.5">
           <button
             type="button"
-            aria-label={tk(lang, "新建任务", "New task")}
+            aria-label={tk(lang, "New task", "New task")}
             onClick={onOpenNewTask}
             className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
           >
@@ -131,7 +131,7 @@ export function KanbanTodoColumn({
                     type: "success",
                     title: tk(
                       lang,
-                      `已勾掉待办：${todo.title.slice(0, 24)}`,
+                      `Todo done: ${todo.title.slice(0, 24)}`,
                       `Checked off: ${todo.title.slice(0, 24)}`,
                     ),
                   });

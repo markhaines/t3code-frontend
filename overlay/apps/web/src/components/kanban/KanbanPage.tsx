@@ -181,7 +181,7 @@ export function KanbanPage() {
     .map((p) => ({
       project: p,
       key: `${p.environmentId}:${p.id}`,
-      hostLabel: envLabelMap.get(p.environmentId) ?? "本机",
+      hostLabel: envLabelMap.get(p.environmentId) ?? "Local",
       color: hashColor(`${p.environmentId}:${p.id}`),
     }));
 
@@ -209,7 +209,7 @@ export function KanbanPage() {
     if (thread.archivedAt !== null || thread.deletedAt !== null) continue;
     const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const pEntry = projectMap.get(`${thread.environmentId}:${thread.projectId}`);
-    const hostLabel = pEntry?.hostLabel ?? envLabelMap.get(thread.environmentId) ?? "本机";
+    const hostLabel = pEntry?.hostLabel ?? envLabelMap.get(thread.environmentId) ?? "Local";
     const isWorking = isThreadWorking(thread);
     const isSettled = thread.settledOverride === "settled";
     const isSnoozed = effectiveSnoozed(thread, { now: nowIso });
@@ -266,7 +266,7 @@ export function KanbanPage() {
     enrichedThreads.push({
       key,
       thread,
-      projectTitle: pEntry?.project.title ?? "未分类",
+      projectTitle: pEntry?.project.title ?? "Uncategorised",
       projectColor: pEntry?.color ?? hashColor(String(thread.projectId)),
       workspaceRoot: pEntry?.project.workspaceRoot ?? null,
       hostLabel,
@@ -316,7 +316,7 @@ export function KanbanPage() {
             };
             const toastId = toastManager.add({
               type: item.isError ? "error" : "info",
-              title: item.isError ? "线程异常中断" : "已完成，待你确认",
+              title: item.isError ? "Thread stopped with an error" : "Done, waiting for your review",
               description: `${item.projectTitle} · ${item.thread.title}`,
               data: {
                 hideCopyButton: true,
@@ -326,7 +326,7 @@ export function KanbanPage() {
                 },
               },
               actionProps: {
-                children: "查看",
+                children: "View",
                 onClick: () => {
                   toastManager.close(toastId);
                   openCompletedModal();
@@ -412,7 +412,7 @@ export function KanbanPage() {
   const handleRenameThread = async (item: EnrichedThread, rawTitle: string): Promise<boolean> => {
     const trimmed = rawTitle.trim();
     if (!trimmed) {
-      toastManager.add({ type: "warning", title: "对话名称不能为空" });
+      toastManager.add({ type: "warning", title: "Thread name cannot be empty" });
       return false;
     }
     if (trimmed === item.thread.title.trim()) {
@@ -425,8 +425,8 @@ export function KanbanPage() {
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: "重命名失败",
-        description: "请检查该机器连接状态后重试",
+        title: "Rename failed",
+        description: "Check that machine is connected, then try again",
       });
       return false;
     }
@@ -497,7 +497,7 @@ export function KanbanPage() {
     );
     toastManager.add({
       type: "success",
-      title: `已批量归档 ${count} 条超 3 天线程`,
+      title: `Archived ${count} threads older than 3 days`,
     });
   };
 
@@ -513,7 +513,7 @@ export function KanbanPage() {
     setSelectedKeys(new Set());
     toastManager.add({
       type: "success",
-      title: `已批量归档 ${targets.length} 条线程`,
+      title: `Archived ${targets.length} threads`,
     });
   };
 
@@ -585,8 +585,8 @@ export function KanbanPage() {
       revokeKanbanAttachments(attachments);
       toastManager.add({
         type: "error",
-        title: "目标机器暂无可用模型",
-        description: "请检查该机器连接状态或在弹窗中手动选择一个模型",
+        title: "No models available on that machine",
+        description: "Check that machine is connected, or pick a model in the dialog",
       });
       return null;
     }
@@ -599,7 +599,7 @@ export function KanbanPage() {
 
     const threadId = newThreadId();
     const createdAt = nowIsoString();
-    const cleanTitle = input.title.trim().slice(0, 80) || "看板新任务";
+    const cleanTitle = input.title.trim().slice(0, 80) || "New board task";
     const prepareWorktree =
       input.useWorktree && input.project?.workspaceRoot
         ? {
@@ -650,8 +650,8 @@ export function KanbanPage() {
       if (result._tag === "Failure") {
         toastManager.add({
           type: "error",
-          title: "直接启动失败",
-          description: `无法在「${input.projectTitle}」直接发消息，请确认该机器已连接`,
+          title: "Could not start",
+          description: `Could not send a message in "${input.projectTitle}", check that machine is connected`,
         });
         return null;
       }
@@ -664,8 +664,8 @@ export function KanbanPage() {
     } catch (err) {
       toastManager.add({
         type: "error",
-        title: "附件上传或启动失败",
-        description: err instanceof Error ? err.message : "请稍后重试",
+        title: "Attachment upload or start failed",
+        description: err instanceof Error ? err.message : "Please try again later",
       });
       return null;
     }
@@ -675,13 +675,13 @@ export function KanbanPage() {
     const title =
       payload.title ||
       (payload.attachments.length > 0
-        ? `处理附件：${payload.attachments[0]!.name}`
+        ? `Handle attachment: ${payload.attachments[0]!.name}`
         : payload.prompt.slice(0, 48));
     if (!title) return;
     const proj = projectMap.get(payload.projectKey) ?? activeProjects[0];
     if (!proj) {
       revokeKanbanAttachments(payload.attachments);
-      toastManager.add({ type: "error", title: "请先在 T3 中添加至少一个项目" });
+      toastManager.add({ type: "error", title: "Add at least one project in T3 first" });
       return;
     }
     const item: KanbanTodoItem = {
@@ -704,25 +704,25 @@ export function KanbanPage() {
     saveKanbanTodos(next);
     setAddingTodo(false);
     updatePrefs({ showTodoColumn: true });
-    toastManager.add({ type: "success", title: `已加入待处理：${title.slice(0, 24)}` });
+    toastManager.add({ type: "success", title: `Added to Todo: ${title.slice(0, 24)}` });
   };
 
   const handleLaunchNewTaskNow = async (payload: NewTaskDraftPayload) => {
     const proj = projectMap.get(payload.projectKey) ?? activeProjects[0];
     if (!proj) {
       revokeKanbanAttachments(payload.attachments);
-      toastManager.add({ type: "error", title: "请先在 T3 中添加至少一个项目" });
+      toastManager.add({ type: "error", title: "Add at least one project in T3 first" });
       return;
     }
     const cleanTitle =
       payload.title ||
       (payload.attachments.length > 0
-        ? `处理附件：${payload.attachments[0]!.name}`
+        ? `Handle attachment: ${payload.attachments[0]!.name}`
         : payload.prompt.slice(0, 48));
     const prompt =
       payload.prompt && payload.title && payload.prompt !== payload.title
         ? `${payload.title}\n\n${payload.prompt}`
-        : payload.prompt || payload.title || "请查看附上的图片或文件。";
+        : payload.prompt || payload.title || "Please look at the attached images or files.";
     setAddingTodo(false);
     const createdThreadId = await dispatchDirectKanbanThread({
       environmentId: proj.project.environmentId,
@@ -740,7 +740,7 @@ export function KanbanPage() {
         type: "success",
         title: tk(
           lang,
-          `已直接发出：${cleanTitle.slice(0, 24)}`,
+          `Sent: ${cleanTitle.slice(0, 24)}`,
           `Dispatched: ${cleanTitle.slice(0, 24)}`,
         ),
         description: payload.useWorktree
@@ -751,7 +751,7 @@ export function KanbanPage() {
             )
           : tk(
               lang,
-              `${proj.project.title} · 已进入「正在处理」列`,
+              `${proj.project.title} · now in Running`,
               `${proj.project.title} · Moved to Running`,
             ),
       });
@@ -784,8 +784,8 @@ export function KanbanPage() {
       saveKanbanTodos(next);
       toastManager.add({
         type: "success",
-        title: `已直接发出：${todo.title.slice(0, 24)}`,
-        description: `${todo.projectTitle} · 已进入「正在处理」列`,
+        title: `Sent: ${todo.title.slice(0, 24)}`,
+        description: `${todo.projectTitle} · now in Running`,
       });
     } else if (queuedAtts.length > 0) {
       setQueuedTodoAttachments(todo.id, queuedAtts);
@@ -877,7 +877,7 @@ export function KanbanPage() {
         void handleLaunchTodo(todo);
       } else if (targetCol === "viewed" && col4Mode === "archived") {
         handleDeleteTodo(todo.id);
-        toastManager.add({ type: "success", title: `已勾掉待办：${todo.title.slice(0, 24)}` });
+        toastManager.add({ type: "success", title: `Todo done: ${todo.title.slice(0, 24)}` });
       }
       return;
     }

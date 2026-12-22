@@ -595,8 +595,8 @@ export function KanbanPreviewDrawer({
         const err = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: "审批操作失败",
-          description: err instanceof Error ? err.message : "请稍后重试",
+          title: "Approval failed",
+          description: err instanceof Error ? err.message : "Please try again later",
         });
       }
     } finally {
@@ -610,7 +610,7 @@ export function KanbanPreviewDrawer({
     if (!text && staged.length === 0) return;
 
     const messageId = newMessageId();
-    const effectiveText = text || "请查看附上的图片或文件。";
+    const effectiveText = text || "Please look at the attached images or files.";
     const nowIso = new Date().toISOString();
 
     setReplyText("");
@@ -678,8 +678,8 @@ export function KanbanPreviewDrawer({
         const err = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: "发送失败",
-          description: err instanceof Error ? err.message : "请稍后重试",
+          title: "Send failed",
+          description: err instanceof Error ? err.message : "Please try again later",
         });
       } else {
         for (const att of staged) {
@@ -700,8 +700,8 @@ export function KanbanPreviewDrawer({
       }
       toastManager.add({
         type: "error",
-        title: "附件上传或发送失败",
-        description: err instanceof Error ? err.message : "请稍后重试",
+        title: "Attachment upload or send failed",
+        description: err instanceof Error ? err.message : "Please try again later",
       });
     } finally {
       if (staged.length > 0) {
@@ -835,7 +835,7 @@ export function KanbanPreviewDrawer({
     if (!activeUserInput || activeUserInput.requestId !== requestId) return;
     const built = buildPendingUserInputAnswers(activeUserInput.questions, answersMap);
     if (!built) {
-      toastManager.add({ type: "error", title: "请先完成当前问题选择或输入答案" });
+      toastManager.add({ type: "error", title: "Pick an option or type an answer first" });
       return;
     }
     setRespondingUserInputIds((prev) => (prev.includes(requestId) ? prev : [...prev, requestId]));
@@ -852,8 +852,8 @@ export function KanbanPreviewDrawer({
         const err = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: "提交回答失败",
-          description: err instanceof Error ? err.message : "请稍后重试",
+          title: "Could not submit answer",
+          description: err instanceof Error ? err.message : "Please try again later",
         });
       }
     } finally {
@@ -958,8 +958,8 @@ export function KanbanPreviewDrawer({
         const err = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: "执行方案失败",
-          description: err instanceof Error ? err.message : "请稍后重试",
+          title: "Could not run the plan",
+          description: err instanceof Error ? err.message : "Please try again later",
         });
       } else {
         setScrollTrigger((n) => n + 1);
@@ -973,7 +973,7 @@ export function KanbanPreviewDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={item.thread.title || "线程预览"}
+      aria-label={item.thread.title || "Thread preview"}
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-3 backdrop-blur-md sm:p-6"
     >
@@ -997,7 +997,7 @@ export function KanbanPreviewDrawer({
                 <input
                   autoFocus
                   dir="auto"
-                  aria-label="编辑对话名称"
+                  aria-label="Edit thread name"
                   defaultValue={item.thread.title}
                   onFocus={(e) => e.currentTarget.select()}
                   onBlur={(e) => commitTitleEdit(e.currentTarget.value)}
@@ -1019,11 +1019,11 @@ export function KanbanPreviewDrawer({
                     onDoubleClick={startTitleEdit}
                     className="min-w-0 cursor-text select-text truncate text-sm font-semibold tracking-tight text-foreground"
                   >
-                    {item.thread.title || "(无标题)"}
+                    {item.thread.title || "(untitled)"}
                   </h2>
                   <button
                     type="button"
-                    aria-label="重命名对话"
+                    aria-label="Rename thread"
                     onClick={startTitleEdit}
                     className="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground/50 opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover/modal-title:opacity-100 focus-visible:opacity-100"
                   >
@@ -1145,18 +1145,18 @@ export function KanbanPreviewDrawer({
               {item.needsInput ? (
                 <span className="inline-flex items-center gap-1 rounded-md bg-warning/12 px-2 py-0.5 font-medium text-warning">
                   <AlertTriangleIcon className="size-3" />
-                  {"等待确认"}
+                  {"Waiting for approval"}
                 </span>
               ) : null}
               {item.isError ? (
                 <span className="inline-flex items-center gap-1 rounded-md bg-destructive/12 px-2 py-0.5 font-medium text-destructive">
                   <AlertTriangleIcon className="size-3" />
-                  {item.thread.runtime?.lastError || "上次运行异常中断"}
+                  {item.thread.runtime?.lastError || "Last run stopped with an error"}
                 </span>
               ) : null}
               {item.thread.goal?.objective ? (
                 <span className="rounded-md bg-muted/55 px-2 py-0.5 text-muted-foreground">
-                  {`目标：${item.thread.goal.objective}`}
+                  {`Goal: ${item.thread.goal.objective}`}
                 </span>
               ) : null}
               {item.thread.pullRequests.map((pr) => (
@@ -1186,14 +1186,14 @@ export function KanbanPreviewDrawer({
             >
               {loadError ? (
                 <div className="mx-5 mt-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive">
-                  {`加载对话失败：${loadError}`}
+                  {`Could not load thread: ${loadError}`}
                 </div>
               ) : null}
 
               {isLoading ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
                   <Loader2Icon className="size-5 animate-spin text-primary" />
-                  <span>{`正在从 ${item.shortHost} 加载原生对话…`}</span>
+                  <span>{`Loading thread from ${item.shortHost}…`}</span>
                 </div>
               ) : projection ? (
                 <KanbanNativeTimeline
@@ -1213,7 +1213,7 @@ export function KanbanPreviewDrawer({
                 />
               ) : (
                 <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground/75">
-                  <span>{"暂无对话记录"}</span>
+                  <span>{"No messages yet"}</span>
                 </div>
               )}
             </div>
@@ -1258,7 +1258,7 @@ export function KanbanPreviewDrawer({
                     activeUserInputProgress.activeQuestion?.multiSelect) ? (
                     <div className="flex items-center justify-between px-1 text-2xs text-muted-foreground">
                       <span>
-                        {`问题 ${activeUserInputProgress.questionIndex + 1} / ${activeUserInput.questions.length}`}
+                        {`Question ${activeUserInputProgress.questionIndex + 1} / ${activeUserInput.questions.length}`}
                       </span>
                       <div className="flex items-center gap-1.5">
                         {activeUserInputIndex > 0 ? (
@@ -1272,7 +1272,7 @@ export function KanbanPreviewDrawer({
                               }))
                             }
                           >
-                            {"上一题"}
+                            {"Previous"}
                           </Button>
                         ) : null}
                         <Button
@@ -1280,7 +1280,7 @@ export function KanbanPreviewDrawer({
                           disabled={respondingUserInputIds.includes(activeUserInput.requestId)}
                           onClick={handleAdvanceUserInput}
                         >
-                          {activeUserInputProgress.isLastQuestion ? "提交回答" : "下一题"}
+                          {activeUserInputProgress.isLastQuestion ? "Submit answer" : "Next"}
                         </Button>
                       </div>
                     </div>
@@ -1293,7 +1293,7 @@ export function KanbanPreviewDrawer({
                   <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-foreground">
                     <ListChecksIcon className="size-4 shrink-0 text-primary" />
                     <span className="truncate">
-                      {"方案已就绪，确认后将切回执行模式并按计划落地"}
+                      {"Plan ready. Approving switches back to default mode and carries out the plan"}
                     </span>
                   </div>
                   <Button
@@ -1302,7 +1302,7 @@ export function KanbanPreviewDrawer({
                     onClick={() => void handleImplementProposedPlan()}
                   >
                     <PlayIcon className="size-3" />
-                    {implementingPlan ? "启动中…" : "批准并执行"}
+                    {implementingPlan ? "Starting…" : "Approve and run"}
                   </Button>
                 </div>
               ) : null}
@@ -1312,7 +1312,7 @@ export function KanbanPreviewDrawer({
                   <div className="flex items-center justify-between text-2xs font-medium text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="size-1.5 rounded-full bg-info" />
-                      {`排队待发 · ${queuedRuns.length} 条`}
+                      {`Queued · ${queuedRuns.length}`}
                     </span>
                   </div>
                   <div className="flex flex-col gap-1">
@@ -1330,24 +1330,24 @@ export function KanbanPreviewDrawer({
                           <span className="min-w-0 flex-1 truncate text-foreground">
                             {entry.text ||
                               (entry.attachments.length > 0
-                                ? `[${entry.attachments.length} 个附件]`
-                                : "(待发消息)")}
+                                ? `[${entry.attachments.length} attachments]`
+                                : "(queued message)")}
                           </span>
                           <div className="flex shrink-0 items-center gap-1">
                             {canPromote ? (
                               <button
                                 type="button"
-                                aria-label="立刻插队发送"
+                                aria-label="Send now, ahead of the queue"
                                 onClick={() => void handlePromoteQueued(entry.run.id)}
                                 className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-2xs font-medium text-primary hover:bg-muted"
                               >
                                 <ArrowUpIcon className="size-3" />
-                                {"立刻发"}
+                                {"Send now"}
                               </button>
                             ) : null}
                             <button
                               type="button"
-                              aria-label="取消排队消息"
+                              aria-label="Cancel queued message"
                               onClick={() => void handleCancelQueued(entry.run.id)}
                               className="rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
                             >

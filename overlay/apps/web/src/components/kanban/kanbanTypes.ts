@@ -65,7 +65,7 @@ export function hashColor(seed: string): string {
 }
 
 export function shortenHost(label: string): string {
-  if (/primary|this machine|本机/i.test(label)) return "Local";
+  if (/primary|this machine|local|本机/i.test(label)) return "Local";
   if (/mac\s*mini/i.test(label)) return "Mini";
   if (/air/i.test(label)) return "Air";
   if (/win/i.test(label)) return "Win";
@@ -73,10 +73,10 @@ export function shortenHost(label: string): string {
 }
 
 export function formatAge(hours: number): string {
-  if (!Number.isFinite(hours) || hours < 0.15) return "刚刚";
-  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m前`;
-  if (hours < 24) return `${Math.round(hours)}h前`;
-  return `${Math.round(hours / 24)}天前`;
+  if (!Number.isFinite(hours) || hours < 0.15) return "just now";
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))}m ago`;
+  if (hours < 24) return `${Math.round(hours)}h ago`;
+  return `${Math.round(hours / 24)}d ago`;
 }
 
 export function isAutomatedThread(thread: EnvironmentThreadShell): boolean {
@@ -97,13 +97,13 @@ export function isCompletedRunStatus(thread: EnvironmentThreadShell): boolean {
 export function collectionStatusLabel(status: CollectionStatus): string {
   switch (status) {
     case "planned":
-      return "待开始";
+      return "Not started";
     case "in_progress":
-      return "推进中";
+      return "In progress";
     case "review":
-      return "待验收";
+      return "Awaiting review";
     case "done":
-      return "已验收";
+      return "Accepted";
   }
 }
 
@@ -127,18 +127,18 @@ export function extractCardSnippet(item: EnrichedThread): CardSnippet | null {
   if (item.isError) {
     const err = item.thread.runtime?.lastError?.trim();
     return {
-      text: err ? cleanSnippetLine(err) : "运行异常中断",
+      text: err ? cleanSnippetLine(err) : "Run stopped with an error",
       tone: "error",
     };
   }
   if (item.thread.hasPendingApprovals) {
-    return { text: "等待确认命令权限", tone: "warning" };
+    return { text: "Waiting for command approval", tone: "warning" };
   }
   if (item.thread.hasPendingUserInput) {
-    return { text: "AI 正在等你选择或回答", tone: "warning" };
+    return { text: "Waiting for your answer", tone: "warning" };
   }
   if (item.thread.hasActionableProposedPlan) {
-    return { text: "方案已就绪，点击可批准执行", tone: "primary" };
+    return { text: "Plan ready, click to approve", tone: "primary" };
   }
   if (item.column === "confirm") {
     const latest = item.thread.source?.latestVisibleMessage;
