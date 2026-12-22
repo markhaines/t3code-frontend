@@ -3,18 +3,15 @@ import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { ScopedProjectRef } from "@t3tools/contracts";
 import { PencilIcon, PlusIcon } from "lucide-react";
 
-import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { tk, useKanbanLang } from "./kanbanI18n";
 import { type EnrichedThread, type ProjectSummaryEntry, formatAge } from "./kanbanTypes";
 
 export interface KanbanProjectsViewProps {
   readonly projectSummaries: readonly ProjectSummaryEntry[];
-  readonly previewKey: string | null;
   readonly editingThreadKey: string | null;
   readonly onNewThread: (projectRef: ScopedProjectRef) => void;
-  readonly onSelectPreview: (key: string) => void;
-  readonly onOpenFull: (item: EnrichedThread) => void;
+  readonly onOpen: (item: EnrichedThread) => void;
   readonly onStartRename: (key: string) => void;
   readonly onCommitRename: (item: EnrichedThread, title: string) => void;
   readonly onCancelRename: () => void;
@@ -22,11 +19,9 @@ export interface KanbanProjectsViewProps {
 
 export function KanbanProjectsView({
   projectSummaries,
-  previewKey,
   editingThreadKey,
   onNewThread,
-  onSelectPreview,
-  onOpenFull,
+  onOpen,
   onStartRename,
   onCommitRename,
   onCancelRename,
@@ -83,9 +78,7 @@ export function KanbanProjectsView({
                     {tk(lang, `待处理 ${errCnt}`, `Attention ${errCnt}`)}
                   </span>
                 ) : null}
-                <span>
-                  {tk(lang, `活跃 ${proj.items.length}`, `${proj.items.length} active`)}
-                </span>
+                <span>{tk(lang, `活跃 ${proj.items.length}`, `${proj.items.length} active`)}</span>
               </div>
 
               <div className="flex flex-col divide-y divide-border/60 border-t border-border/60 pt-1">
@@ -95,15 +88,9 @@ export function KanbanProjectsView({
                     <div
                       key={item.key}
                       onClick={() => {
-                        if (!isEditingRow) onSelectPreview(item.key);
+                        if (!isEditingRow) onOpen(item);
                       }}
-                      onDoubleClick={() => {
-                        if (!isEditingRow) onOpenFull(item);
-                      }}
-                      className={cn(
-                        "group/proj-row flex cursor-pointer items-center justify-between gap-2 rounded px-1 py-1.5 text-xs transition-colors hover:text-primary",
-                        previewKey === item.key ? "bg-primary/10 text-primary" : "",
-                      )}
+                      className="group/proj-row flex cursor-pointer items-center justify-between gap-2 rounded px-1 py-1.5 text-xs transition-colors hover:text-primary"
                     >
                       {isEditingRow ? (
                         <input
@@ -112,7 +99,6 @@ export function KanbanProjectsView({
                           aria-label="Edit thread name"
                           defaultValue={item.thread.title}
                           onClick={(e) => e.stopPropagation()}
-                          onDoubleClick={(e) => e.stopPropagation()}
                           onFocus={(e) => e.currentTarget.select()}
                           onBlur={(e) => onCommitRename(item, e.currentTarget.value)}
                           onKeyDown={(e) => {
@@ -171,13 +157,11 @@ export interface KanbanListViewProps {
   readonly items: readonly EnrichedThread[];
   readonly stale3dCandidates: readonly EnrichedThread[];
   readonly selectedKeys: ReadonlySet<string>;
-  readonly previewKey: string | null;
   readonly editingThreadKey: string | null;
   readonly onSelectStale3d: () => void;
   readonly onBatchSettle: () => void;
   readonly onToggleSelectKey: (key: string) => void;
-  readonly onSelectPreview: (key: string) => void;
-  readonly onOpenFull: (item: EnrichedThread) => void;
+  readonly onOpen: (item: EnrichedThread) => void;
   readonly onStartRename: (key: string) => void;
   readonly onCommitRename: (item: EnrichedThread, title: string) => void;
   readonly onCancelRename: () => void;
@@ -188,13 +172,11 @@ export function KanbanListView({
   items,
   stale3dCandidates,
   selectedKeys,
-  previewKey,
   editingThreadKey,
   onSelectStale3d,
   onBatchSettle,
   onToggleSelectKey,
-  onSelectPreview,
-  onOpenFull,
+  onOpen,
   onStartRename,
   onCommitRename,
   onCancelRename,
@@ -233,15 +215,9 @@ export function KanbanListView({
               <div
                 key={item.key}
                 onClick={() => {
-                  if (!isEditingRow) onSelectPreview(item.key);
+                  if (!isEditingRow) onOpen(item);
                 }}
-                onDoubleClick={() => {
-                  if (!isEditingRow) onOpenFull(item);
-                }}
-                className={cn(
-                  "group/list-row grid cursor-pointer grid-cols-[24px_minmax(0,1.6fr)_160px_80px_112px] items-center gap-3 px-3.5 py-2 text-xs hover:bg-muted/40",
-                  previewKey === item.key ? "bg-primary/10" : "",
-                )}
+                className="group/list-row grid cursor-pointer grid-cols-[24px_minmax(0,1.6fr)_160px_80px_112px] items-center gap-3 px-3.5 py-2 text-xs hover:bg-muted/40"
               >
                 <input
                   type="checkbox"
@@ -256,7 +232,6 @@ export function KanbanListView({
                     aria-label="Edit thread name"
                     defaultValue={item.thread.title}
                     onClick={(e) => e.stopPropagation()}
-                    onDoubleClick={(e) => e.stopPropagation()}
                     onFocus={(e) => e.currentTarget.select()}
                     onBlur={(e) => onCommitRename(item, e.currentTarget.value)}
                     onKeyDown={(e) => {

@@ -1,31 +1,17 @@
 diff --git a/apps/web/src/components/ThreadNotificationCoordinator.tsx b/apps/web/src/components/ThreadNotificationCoordinator.tsx
-index eb980503..6d6eb607 100644
+index eb980503..56e69332 100644
 --- a/apps/web/src/components/ThreadNotificationCoordinator.tsx
 +++ b/apps/web/src/components/ThreadNotificationCoordinator.tsx
-@@ -8,6 +8,7 @@ import {
- import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
- import type { AnyRouter } from "@tanstack/react-router";
- import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
-+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
- import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
- import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
- import type { ClientSettings } from "@t3tools/contracts/settings";
-@@ -34,6 +35,7 @@ import {
-   unlockNotificationAudio,
- } from "../threadNotifications";
- import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
-+import { requestKanbanPreview } from "./kanban/kanbanStorage";
- import {
-   resolveThreadListStatus,
-   type ThreadListStatus,
-@@ -210,6 +212,11 @@ export function startThreadNotifications(
+@@ -210,6 +210,13 @@ export function startThreadNotifications(
        );
      }
      const threadRef = { environmentId, threadId: thread.id };
-+    const openInKanbanModal = () => {
++    const openThread = () => {
 +      if (revealThreadPopout(threadRef)) return;
-+      requestKanbanPreview(scopedThreadKey(scopeThreadRef(environmentId, thread.id)));
-+      void router.navigate({ to: "/kanban" });
++      void router.navigate({
++        to: "/$environmentId/$threadId",
++        params: { environmentId, threadId: thread.id },
++      });
 +    };
      // A thread watched in its own focused window needs no toast or OS notification.
      if (isThreadPopoutFocused(threadRef)) return;
@@ -36,7 +22,7 @@ index eb980503..6d6eb607 100644
            hideCopyButton: true,
 +          onCardClick: () => {
 +            toastManager.close(toastId);
-+            openInKanbanModal();
++            openThread();
 +          },
            leadingIcon:
              kind === "completion" ? (
@@ -50,23 +36,10 @@ index eb980503..6d6eb607 100644
 -              to: "/$environmentId/$threadId",
 -              params: { environmentId, threadId: thread.id },
 -            });
-+            openInKanbanModal();
++            openThread();
            },
          },
        });
-@@ -282,10 +289,8 @@ export function startThreadNotifications(
-         if (revealThreadPopout(threadRef)) return;
-         window.focus();
-         void window.desktopBridge?.revealWindow().catch(() => undefined);
--        void router.navigate({
--          to: "/$environmentId/$threadId",
--          params: { environmentId, threadId: thread.id },
--        });
-+        requestKanbanPreview(scopedThreadKey(scopeThreadRef(environmentId, thread.id)));
-+        void router.navigate({ to: "/kanban" });
-       });
-     } catch {
-       // Some browsers expose Notification but reject desktop presentation.
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
 index 28c7d064..2bf3197b 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx

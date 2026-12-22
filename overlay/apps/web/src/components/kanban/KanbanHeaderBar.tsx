@@ -18,6 +18,7 @@ import {
 
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
+import { useSidebarTagFilter, useTagColorClassName } from "../sidebar/ThreadTags";
 import { Button } from "../ui/button";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { tk, useKanbanLang } from "./kanbanI18n";
@@ -51,6 +52,7 @@ export interface KanbanHeaderBarProps {
   readonly environments: readonly KanbanHeaderEnvironment[];
   readonly envCounts: ReadonlyMap<string, number>;
   readonly activeProjects: readonly KanbanHeaderProjectOption[];
+  readonly knownTags: readonly string[];
   readonly collections: readonly KanbanCollection[];
   readonly addingCollection: boolean;
   readonly setAddingCollection: (value: boolean) => void;
@@ -72,6 +74,7 @@ export function KanbanHeaderBar({
   environments,
   envCounts,
   activeProjects,
+  knownTags,
   collections,
   addingCollection,
   setAddingCollection,
@@ -85,6 +88,12 @@ export function KanbanHeaderBar({
 }: KanbanHeaderBarProps) {
   const lang = useKanbanLang();
   const focusMode = prefs.focusMode === true;
+  const tagFilter = useSidebarTagFilter((state) => state.tag);
+  const tagColorClassName = useTagColorClassName();
+  // The filter is saved, so it can name a tag no thread on the board carries; it still has to be clearable.
+  const tagOptions = [
+    ...new Set(tagFilter === null ? knownTags : [...knownTags, tagFilter]),
+  ].toSorted((a, b) => a.localeCompare(b));
 
   return (
     <>
@@ -264,6 +273,30 @@ export function KanbanHeaderBar({
                 </option>
               ))}
           </select>
+
+          {tagOptions.length > 0 ? (
+            <select
+              // Tags are free text, so the prefix keeps a tag from ever matching the "all" option.
+              value={tagFilter === null ? "" : `#${tagFilter}`}
+              onChange={(e) =>
+                useSidebarTagFilter.setState({ tag: e.currentTarget.value.slice(1) || null })
+              }
+              aria-label={tk(lang, "按标签筛选", "Filter by tag")}
+              className={cn(
+                "h-6.5 max-w-40 rounded-md border px-2 text-2xs outline-none transition-colors",
+                tagFilter === null
+                  ? "border-border/70 bg-muted/35 text-foreground hover:bg-muted/60"
+                  : cn("border-current/40 bg-current/10 font-medium", tagColorClassName(tagFilter)),
+              )}
+            >
+              <option value="">{tk(lang, "全部标签", "All tags")}</option>
+              {tagOptions.map((tag) => (
+                <option key={tag} value={`#${tag}`}>
+                  {tag}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

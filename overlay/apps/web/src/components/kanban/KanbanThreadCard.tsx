@@ -1,7 +1,6 @@
 /* oxlint-disable t3code/no-untranslated-copy, shadcn/no-arbitrary-values -- personal Chinese kanban fork */
 import { type DragEvent, useEffect, useState } from "react";
 import {
-  ArrowUpRightIcon,
   CheckIcon,
   CircleCheckIcon,
   GitBranchIcon,
@@ -14,6 +13,8 @@ import {
 
 import { cn } from "~/lib/utils";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
+import { projectIconTintClassName } from "../../projectIconColors";
+import { ThreadTagChip, toggleSidebarTagFilter, usePickedTagColors } from "../sidebar/ThreadTags";
 import { tk, useKanbanLang } from "./kanbanI18n";
 import type { KanbanCollection } from "./kanbanStorage";
 import { type EnrichedThread, extractCardSnippet, formatAge } from "./kanbanTypes";
@@ -68,13 +69,11 @@ function LiveElapsedBadge({ startedAtIso }: { readonly startedAtIso: string }) {
 
 export interface KanbanThreadCardProps {
   readonly item: EnrichedThread;
-  readonly isSelected: boolean;
   readonly isEditing: boolean;
   readonly collections: readonly KanbanCollection[];
   readonly tagMenuOpen: boolean;
   readonly onDragStart: (e: DragEvent, item: EnrichedThread) => void;
-  readonly onSelectPreview: (key: string) => void;
-  readonly onOpenFull: (item: EnrichedThread) => void;
+  readonly onOpen: (item: EnrichedThread) => void;
   readonly onSettle: (item: EnrichedThread) => void;
   readonly onUnsettle: (item: EnrichedThread) => void;
   readonly onStartRename: (key: string) => void;
@@ -88,13 +87,11 @@ export interface KanbanThreadCardProps {
 
 export function KanbanThreadCard({
   item,
-  isSelected,
   isEditing,
   collections,
   tagMenuOpen,
   onDragStart,
-  onSelectPreview,
-  onOpenFull,
+  onOpen,
   onSettle,
   onUnsettle,
   onStartRename,
@@ -106,6 +103,9 @@ export function KanbanThreadCard({
   onToggleCollection,
 }: KanbanThreadCardProps) {
   const lang = useKanbanLang();
+  const pickedColor = usePickedTagColors();
+  // Only a color someone picked tints the card, so the board stays plain until you say otherwise.
+  const highlight = item.thread.tags?.map(pickedColor).find((color) => color);
   const linkedCols = collections.filter((c) => c.threadKeys.includes(item.key));
   const modelName = item.thread.modelSelection?.model ?? "";
   const runStartedAt =
@@ -135,39 +135,30 @@ export function KanbanThreadCard({
         onDragStart(e, item);
       }}
       onClick={() => {
-        if (!isEditing) onSelectPreview(item.key);
-      }}
-      onDoubleClick={() => {
-        if (!isEditing) onOpenFull(item);
+        if (!isEditing) onOpen(item);
       }}
       className={cn(
         "group relative cursor-pointer rounded-xl border bg-card px-3.5 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:border-border/90 hover:shadow-sm",
-        isSelected
-          ? "border-primary bg-primary/5 ring-1 ring-primary"
-          : item.isError
-            ? "border-border/55 border-l-2 border-l-destructive"
-            : item.needsInput
-              ? "border-border/55 border-l-2 border-l-warning"
-              : item.isWorking
-                ? "border-border/55 border-l-2 border-l-info"
-                : hasGreenDoneCheck
-                  ? "border-border/55 border-l-2 border-l-success"
-                  : "border-border/55",
+        item.isError
+          ? "border-border/55 border-l-2 border-l-destructive"
+          : item.needsInput
+            ? "border-border/55 border-l-2 border-l-warning"
+            : item.isWorking
+              ? "border-border/55 border-l-2 border-l-info"
+              : hasGreenDoneCheck
+                ? "border-border/55 border-l-2 border-l-success"
+                : "border-border/55",
+        highlight &&
+          cn(
+            "isolate before:absolute before:inset-0 before:-z-10 before:rounded-xl",
+            projectIconTintClassName(highlight),
+          ),
       )}
     >
       <div
         className="absolute top-2 right-2 z-10 hidden items-center gap-0.5 rounded-lg border border-border/70 bg-popover/95 p-0.5 shadow-md ring-1 ring-border/30 backdrop-blur-xs group-hover:flex"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          aria-label="Open full thread"
-          onClick={() => onOpenFull(item)}
-          className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-2xs font-medium text-primary hover:bg-muted"
-        >
-          <ArrowUpRightIcon className="size-3" />
-          {tk(lang, "进入", "Open")}
-        </button>
         {item.column !== "archived" ? (
           <button
             type="button"
@@ -262,7 +253,6 @@ export function KanbanThreadCard({
           aria-label="Edit thread name"
           defaultValue={item.thread.title}
           onClick={(e) => e.stopPropagation()}
-          onDoubleClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
           onFocus={(e) => e.currentTarget.select()}
           onBlur={(e) => onCommitRename(item, e.currentTarget.value)}
@@ -326,6 +316,14 @@ export function KanbanThreadCard({
               <span className="size-1.5 rounded-full" style={{ backgroundColor: c.color }} />
               {c.name}
             </span>
+          ))}
+        </div>
+      ) : null}
+
+      {item.thread.tags && item.thread.tags.length > 0 ? (
+        <div className="mt-1.5 flex flex-wrap gap-1">
+          {item.thread.tags.map((tag) => (
+            <ThreadTagChip key={tag} tag={tag} onClick={() => toggleSidebarTagFilter(tag)} />
           ))}
         </div>
       ) : null}

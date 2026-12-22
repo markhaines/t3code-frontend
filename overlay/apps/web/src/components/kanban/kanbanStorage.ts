@@ -160,38 +160,3 @@ export function playSoftNotificationTone(): void {
     // ignore audio block
   }
 }
-
-const KANBAN_OPEN_PREVIEW_EVENT = "t3:kanban-open-preview";
-let pendingKanbanPreviewKey: string | null = null;
-
-export function requestKanbanPreview(threadKey: string): void {
-  pendingKanbanPreviewKey = threadKey;
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent<{ threadKey: string }>(KANBAN_OPEN_PREVIEW_EVENT, {
-        detail: { threadKey },
-      }),
-    );
-  }
-}
-
-export function consumePendingKanbanPreview(): string | null {
-  const next = pendingKanbanPreviewKey;
-  pendingKanbanPreviewKey = null;
-  return next;
-}
-
-export function subscribeKanbanPreviewRequest(
-  listener: (threadKey: string) => void,
-): () => void {
-  if (typeof window === "undefined") return () => {};
-  const onEvent = (event: Event) => {
-    const threadKey = (event as CustomEvent<{ threadKey?: string }>).detail?.threadKey;
-    if (typeof threadKey === "string" && threadKey.length > 0) {
-      pendingKanbanPreviewKey = null;
-      listener(threadKey);
-    }
-  };
-  window.addEventListener(KANBAN_OPEN_PREVIEW_EVENT, onEvent);
-  return () => window.removeEventListener(KANBAN_OPEN_PREVIEW_EVENT, onEvent);
-}

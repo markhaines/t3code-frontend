@@ -12,9 +12,6 @@ rm -rf "$WORK_DIR"
 git clone --depth 1 --branch "$T3_TAG" https://github.com/pingdotgg/t3code.git "$WORK_DIR"
 
 PATCH_FILE="$ROOT_DIR/patches/t3code-${T3_TAG}-sidebar.patch"
-if [ ! -f "$PATCH_FILE" ]; then
-  PATCH_FILE="$ROOT_DIR/patches/t3code-v0.1.16-sidebar.patch"
-fi
 
 echo "Applying sidebar integration patch: $(basename "$PATCH_FILE")"
 git -C "$WORK_DIR" apply "$PATCH_FILE"

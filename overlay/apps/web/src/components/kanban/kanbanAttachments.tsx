@@ -171,7 +171,9 @@ export async function uploadKanbanAttachmentsForTurn(
     if (uploaded && uploaded.length === attachments.length) {
       return uploaded;
     }
-    throw new Error("Some images or files failed to upload. Check that machine is connected, then try again");
+    throw new Error(
+      "Some images or files failed to upload. Check that machine is connected, then try again",
+    );
   }
 
   // Fallback for servers without upload capability: inline images as data URLs
@@ -352,26 +354,4 @@ export function KanbanAttachButton({
       </button>
     </>
   );
-}
-
-/** Module-level attachment draft cache so pressing Esc on a thread modal preserves staged screenshots/files. */
-const modalAttachmentDrafts = new Map<string, readonly KanbanStagedAttachment[]>();
-
-export function getModalAttachmentDraft(threadKey: string): readonly KanbanStagedAttachment[] {
-  return modalAttachmentDrafts.get(threadKey) ?? [];
-}
-
-export function setModalAttachmentDraft(
-  threadKey: string,
-  attachments: readonly KanbanStagedAttachment[],
-): void {
-  if (attachments.length === 0) {
-    modalAttachmentDrafts.delete(threadKey);
-  } else {
-    modalAttachmentDrafts.set(threadKey, attachments);
-  }
-}
-
-export function clearModalAttachmentDraft(threadKey: string): void {
-  modalAttachmentDrafts.delete(threadKey);
 }

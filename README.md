@@ -25,7 +25,7 @@
   <img src="./assets/hero-board-en.png" width="100%" alt="Kanban board with four columns: Todo, Running with live timers, Needs Review with a Mark all read button, and Viewed" />
 </p>
 
-<p align="center"><sub>Illustrations from the original project. In this fork "Archived" reads "Settled", and the update badge is gone.</sub></p>
+<p align="center"><sub>Illustrations from the original project. In this fork "Archived" reads "Settled", and the update badge and the Open button are gone.</sub></p>
 
 ## What It Does
 
@@ -42,17 +42,16 @@ It is a fork of [fingerless-527/t3code-kanban](https://github.com/fingerless-527
 
 ## Features
 
-- Clear a review queue from the keyboard: `Cmd+Shift+D` marks a thread viewed and opens the next one, `Cmd+Shift+A` settles it and does the same.
-- Click a card to read the full thread over the board, approve commands or plans, and reply without losing your place.
-- **Diffs and files sit beside the conversation**, with a draggable divider. HTML, PowerPoint and PDF files preview in the same pane.
-- Queue a follow-up while the agent is still working, or send it straight away to steer. New tasks can start in their own Git worktree.
-- **Tag threads** from the right-click menu, then click a tag to list only the threads that carry it. T3 Code's server stores the tags, so other machines running this frontend see them too.
+- Click a card to open its thread in the main T3 Code view. Settle, pin or rename a thread from the card itself.
+- Add tasks from the board with `N`. Each one can start in its own Git worktree.
+- **Tag threads** from the right-click menu, then click a tag to list only the threads that carry it. The same filter works in the sidebar and on the board. T3 Code's server stores the tags, so other machines running this frontend see them too.
+- Give each tag a colour, and its cards on the board are tinted to match. Right-click a thread, choose **Tags…**, then **Color**. Colours are saved per machine.
 - Pick a model and its effort level in one click: hover a model and click one of its bars. The five models you used most in the last two weeks sit at the top of the Favorites tab.
 - The thread details card shows output speed in tokens per second and how much of the last request came from the prompt cache.
 - Usage rings show each account's session limit in the top half and its weekly limit in the bottom half. They turn amber at 20% left and red at 10%. Hover for the numbers and reset time.
 
 <p align="center">
-  <img src="./assets/hero-modal-en.png" width="100%" alt="A thread open over the board, with the conversation on the left and a Git diff on the right" />
+  <img src="./assets/tag-colors.png" width="100%" alt="Three cards on the board: one tinted blue with a blue Work tag, one tinted orange with an orange Home tag, and one plain card whose Misc tag has no chosen colour" />
 </p>
 
 ## Install
@@ -105,20 +104,14 @@ To go back, choose **View → Restore Bundled Frontend**. The T3 Code app itself
 
 ## Shortcuts
 
-On Windows and Linux, use `Ctrl` in place of `Cmd`.
+These work on the board.
 
 | Shortcut | Action |
 | --- | --- |
 | `N` | New task |
 | `/` | Search the board |
-| `Enter` / `Shift+Enter` | Send / new line |
-| `Cmd+Shift+D` | Mark viewed and open the next review item |
-| `Cmd+Shift+A` | Settle and open the next review item |
-| `Alt+←` / `Alt+→` | Previous / next thread |
-| `↑` / `↓` in an empty reply | Recall earlier messages |
-| `Esc` | Close the pane or thread, keeping your draft |
-| Double-click a card | Open the full T3 Code thread |
-| Double-click a thread title | Rename it |
+| `Enter` / `Shift+Enter` | Add the new task / new line |
+| `Esc` | Close the new task box |
 
 ## Changes in This Fork
 
@@ -132,6 +125,8 @@ On Windows and Linux, use `Ctrl` in place of `Cmd`.
   | Thread tags | [Guria](https://github.com/Guria/t3code) |
   | One-click model and effort picker | [Deepusleepy](https://github.com/Deepusleepy/t3code), ported by [0xVirlx](https://github.com/0xVirlx/t3code-one-click-picker) |
 
+- Clicking a card or a notification opens the thread in the main view. The original opens it in a smaller window over the board, with its own keyboard shortcuts and file previews, and that window is gone here.
+- The board has a tag filter, and you can choose tag colours.
 - The picker mod also turns the permissions menu into a slider.
 - About 100 labels that appeared only in Chinese now have English text. The board still follows T3 Code's language setting.
 - "Archive" is now "Settle", because that is the T3 Code action those buttons perform. T3 Code's own archive is separate.

@@ -1,8 +1,5 @@
 /* oxlint-disable t3code/no-untranslated-copy -- community kanban frontend */
-import {
-  scopeThreadRef,
-  scopedThreadKey,
-} from "@t3tools/client-runtime/environment";
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -43,6 +40,7 @@ import { buildThreadRouteParams } from "../../threadRoutes";
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE } from "../../types";
 import { useUiStateStore } from "../../uiStateStore";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
+import { useSidebarTagFilter } from "../sidebar/ThreadTags";
 import { SidebarInset } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
 import { KanbanListView, KanbanProjectsView } from "./KanbanAltViews";
@@ -58,12 +56,10 @@ import { tk, useKanbanLang } from "./kanbanI18n";
 import { KanbanHeaderBar } from "./KanbanHeaderBar";
 import { loadLastKanbanModel } from "./KanbanModelPicker";
 import { KanbanNewTaskModal, type NewTaskDraftPayload } from "./KanbanNewTaskModal";
-import { KanbanPreviewDrawer } from "./KanbanPreviewDrawer";
 import { KanbanThreadCard } from "./KanbanThreadCard";
 import { KanbanTodoColumn } from "./KanbanTodoColumn";
 import {
   COLLECTION_COLORS,
-  consumePendingKanbanPreview,
   createKanbanId,
   loadKanbanCollections,
   loadKanbanPrefs,
@@ -73,7 +69,6 @@ import {
   saveKanbanCollections,
   saveKanbanPrefs,
   saveKanbanTodos,
-  subscribeKanbanPreviewRequest,
   type CollectionStatus,
   type KanbanCollection,
   type KanbanPrefs,
@@ -84,7 +79,6 @@ import {
   type EnrichedThread,
   type ProjectSummaryEntry,
   SEVEN_DAYS_MS,
-  formatAge,
   hashColor,
   isAutomatedThread,
   isCompletedRunStatus,
@@ -111,6 +105,7 @@ export function KanbanPage() {
   const [collections, setCollections] =
     useState<readonly KanbanCollection[]>(loadKanbanCollections);
   const [search, setSearch] = useState("");
+  const tagFilter = useSidebarTagFilter((state) => state.tag);
   const [dragOverCol, setDragOverCol] = useState<BoardColumnId | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(new Set());
 
@@ -122,17 +117,8 @@ export function KanbanPage() {
   const [tagMenuThreadKey, setTagMenuThreadKey] = useState<string | null>(null);
   const [editingThreadKey, setEditingThreadKey] = useState<string | null>(null);
   const cardRenameHandledRef = useRef(false);
-  const [previewKey, setPreviewKey] = useState<string | null>(() => consumePendingKanbanPreview());
   const prevRunningRef = useRef<ReadonlySet<string> | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to imperative notification clicks that request opening a thread in the kanban modal
-  useEffect(() => {
-    return subscribeKanbanPreviewRequest((threadKey) => {
-      setAddingTodo(false);
-      setPreviewKey(threadKey);
-    });
-  }, []);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers board-level N (new task) and / (focus search) keyboard shortcuts while no modal is open
   useEffect(() => {
@@ -143,7 +129,6 @@ export function KanbanPage() {
         event.ctrlKey ||
         event.altKey ||
         addingTodo ||
-        previewKey !== null ||
         editingThreadKey !== null ||
         addingCollection
       ) {
@@ -161,7 +146,7 @@ export function KanbanPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [addingTodo, previewKey, editingThreadKey, addingCollection]);
+  }, [addingTodo, editingThreadKey, addingCollection]);
 
   const updatePrefs = (patch: Partial<KanbanPrefs>) => {
     setPrefs((prev) => {
@@ -294,6 +279,13 @@ export function KanbanPage() {
 
   enrichedThreads.sort(comparePinnedThenRecent);
 
+  const openThread = (thread: EnvironmentThreadShell) => {
+    void navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
+    });
+  };
+
   const runningSignature = enrichedThreads
     .filter((t) => t.column === "running")
     .map((t) => t.key)
@@ -310,26 +302,24 @@ export function KanbanPage() {
         if (!currentRunning.has(prevKey)) {
           const item = enrichedThreads.find((t) => t.key === prevKey);
           if (item && item.column === "confirm") {
-            const openCompletedModal = () => {
-              setAddingTodo(false);
-              setPreviewKey(item.key);
-            };
             const toastId = toastManager.add({
               type: item.isError ? "error" : "info",
-              title: item.isError ? "Thread stopped with an error" : "Done, waiting for your review",
+              title: item.isError
+                ? "Thread stopped with an error"
+                : "Done, waiting for your review",
               description: `${item.projectTitle} · ${item.thread.title}`,
               data: {
                 hideCopyButton: true,
                 onCardClick: () => {
                   toastManager.close(toastId);
-                  openCompletedModal();
+                  openThread(item.thread);
                 },
               },
               actionProps: {
                 children: "View",
                 onClick: () => {
                   toastManager.close(toastId);
-                  openCompletedModal();
+                  openThread(item.thread);
                 },
               },
             });
@@ -339,7 +329,7 @@ export function KanbanPage() {
       }
     }
     prevRunningRef.current = currentRunning;
-  }, [runningSignature, prefs.notifyOnReview, enrichedThreads]);
+  }, [runningSignature, prefs.notifyOnReview, enrichedThreads, openThread]);
 
   const activeCollection = collections.find((c) => c.id === prefs.collectionFilter) ?? null;
 
@@ -356,6 +346,7 @@ export function KanbanPage() {
       return false;
     }
     if (colKeys && !colKeys.has(item.key)) return false;
+    if (tagFilter !== null && !item.thread.tags?.includes(tagFilter)) return false;
     if (q) {
       const prText = item.thread.pullRequests.map((p) => `#${p.number}`).join(" ");
       const hay =
@@ -401,13 +392,6 @@ export function KanbanPage() {
   const stale3dCandidates = viewedItems.filter(
     (t) => t.ageHours > 72 && t.thread.pinnedAt === null && t.openPrCount === 0,
   );
-
-  const openThread = (thread: EnvironmentThreadShell) => {
-    void navigate({
-      to: "/$environmentId/$threadId",
-      params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
-    });
-  };
 
   const handleRenameThread = async (item: EnrichedThread, rawTitle: string): Promise<boolean> => {
     const trimmed = rawTitle.trim();
@@ -945,38 +929,6 @@ export function KanbanPage() {
   });
 
   const col4Items = col4Mode === "archived" ? archivedItems : viewedItems;
-  const orderedVisibleThreads = [...runningItems, ...confirmItems, ...col4Items];
-  const previewItem = previewKey
-    ? (enrichedThreads.find((t) => t.key === previewKey) ?? null)
-    : null;
-  const previewIndex = previewItem
-    ? orderedVisibleThreads.findIndex((t) => t.key === previewItem.key)
-    : -1;
-
-  const stepPreview = (delta: number) => {
-    if (orderedVisibleThreads.length === 0 || previewIndex < 0) return;
-    const nextIdx =
-      (previewIndex + delta + orderedVisibleThreads.length) % orderedVisibleThreads.length;
-    const target = orderedVisibleThreads[nextIdx];
-    if (target) setPreviewKey(target.key);
-  };
-
-  const selectThreadPreview = (key: string) => {
-    setPreviewKey(key);
-  };
-
-  const handleSettleAndNext = (item: EnrichedThread) => {
-    const remainingConfirm = confirmItems.filter((t) => t.key !== item.key);
-    handleSettle(item);
-    setPreviewKey(remainingConfirm[0]?.key ?? null);
-  };
-
-  const handleMarkViewedAndNext = (item: EnrichedThread) => {
-    const remainingConfirm = confirmItems.filter((t) => t.key !== item.key);
-    handleMarkThreadViewed(item);
-    setPreviewKey(remainingConfirm[0]?.key ?? null);
-  };
-
   const clearableConfirmItems = confirmItems.filter((t) => !t.isError && !t.needsInput);
   const handleMarkAllConfirmViewed = () => {
     if (clearableConfirmItems.length === 0) return;
@@ -1002,13 +954,11 @@ export function KanbanPage() {
     <KanbanThreadCard
       key={item.key}
       item={item}
-      isSelected={previewKey === item.key}
       isEditing={editingThreadKey === item.key}
       collections={collections}
       tagMenuOpen={tagMenuThreadKey === item.key}
       onDragStart={onDragStartThread}
-      onSelectPreview={selectThreadPreview}
-      onOpenFull={(target) => openThread(target.thread)}
+      onOpen={(target) => openThread(target.thread)}
       onSettle={handleSettle}
       onUnsettle={handleUnsettle}
       onStartRename={startCardRename}
@@ -1032,6 +982,7 @@ export function KanbanPage() {
         environments={environments}
         envCounts={envCounts}
         activeProjects={activeProjects}
+        knownTags={[...new Set(enrichedThreads.flatMap((item) => item.thread.tags ?? []))]}
         collections={collections}
         addingCollection={addingCollection}
         setAddingCollection={setAddingCollection}
@@ -1237,11 +1188,9 @@ export function KanbanPage() {
         ) : prefs.view === "projects" ? (
           <KanbanProjectsView
             projectSummaries={projectSummaries}
-            previewKey={previewKey}
             editingThreadKey={editingThreadKey}
             onNewThread={(projectRef) => void handleNewThread(projectRef)}
-            onSelectPreview={selectThreadPreview}
-            onOpenFull={(target) => openThread(target.thread)}
+            onOpen={(target) => openThread(target.thread)}
             onStartRename={startCardRename}
             onCommitRename={commitCardRename}
             onCancelRename={cancelCardRename}
@@ -1251,7 +1200,6 @@ export function KanbanPage() {
             items={[...runningItems, ...confirmItems, ...viewedItems].sort(comparePinnedThenRecent)}
             stale3dCandidates={stale3dCandidates}
             selectedKeys={selectedKeys}
-            previewKey={previewKey}
             editingThreadKey={editingThreadKey}
             onSelectStale3d={() => setSelectedKeys(new Set(stale3dCandidates.map((t) => t.key)))}
             onBatchSettle={() => void handleBatchSelected()}
@@ -1263,8 +1211,7 @@ export function KanbanPage() {
                 return next;
               });
             }}
-            onSelectPreview={selectThreadPreview}
-            onOpenFull={(target) => openThread(target.thread)}
+            onOpen={(target) => openThread(target.thread)}
             onStartRename={startCardRename}
             onCommitRename={commitCardRename}
             onCancelRename={cancelCardRename}
@@ -1286,42 +1233,6 @@ export function KanbanPage() {
             onClose={() => setAddingTodo(false)}
             onQueueTask={handleQueueNewTask}
             onLaunchNow={(payload) => void handleLaunchNewTaskNow(payload)}
-          />
-        ) : previewItem ? (
-          <KanbanPreviewDrawer
-            key={previewItem.key}
-            item={{
-              key: previewItem.key,
-              thread: previewItem.thread,
-              projectTitle: previewItem.projectTitle,
-              projectColor: previewItem.projectColor,
-              workspaceRoot: previewItem.workspaceRoot,
-              hostLabel: previewItem.hostLabel,
-              shortHost: previewItem.shortHost,
-              isWorking: previewItem.isWorking,
-              isSettled: previewItem.isSettled,
-              isSnoozed: previewItem.isSnoozed,
-              needsInput: previewItem.needsInput,
-              isError: previewItem.isError,
-              openPrCount: previewItem.openPrCount,
-              ageLabel: formatAge(previewItem.ageHours),
-              column: previewItem.column,
-            }}
-            remainingConfirmCount={confirmItems.length}
-            {...(previewIndex >= 0 && orderedVisibleThreads.length > 1
-              ? {
-                  onPrev: () => stepPreview(-1),
-                  onNext: () => stepPreview(1),
-                }
-              : {})}
-            onClose={() => setPreviewKey(null)}
-            onOpenFull={() => openThread(previewItem.thread)}
-            onSettle={() => handleSettle(previewItem)}
-            onSettleAndNext={() => handleSettleAndNext(previewItem)}
-            onMarkViewedAndNext={() => handleMarkViewedAndNext(previewItem)}
-            onUnsettle={() => handleUnsettle(previewItem)}
-            onTogglePin={() => handleTogglePin(previewItem)}
-            onRename={(nextTitle) => handleRenameThread(previewItem, nextTitle)}
           />
         ) : null}
       </div>
