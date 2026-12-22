@@ -6,7 +6,7 @@ T3_TAG="${1:-$(cat "$ROOT_DIR/VERSION" | tr -d '[:space:]')}"
 WORK_DIR="${T3CODE_BUILD_DIR:-$ROOT_DIR/build-tmp}"
 OUT_DIR="${T3CODE_OUT_DIR:-$ROOT_DIR/dist}"
 
-echo "Building T3 Code Kanban against upstream pingdotgg/t3code@${T3_TAG}..."
+echo "Building T3 Code Frontend against upstream pingdotgg/t3code@${T3_TAG}..."
 
 rm -rf "$WORK_DIR"
 git clone --depth 1 --branch "$T3_TAG" https://github.com/pingdotgg/t3code.git "$WORK_DIR"
@@ -42,6 +42,11 @@ T3CODE_WEB_SOURCEMAP=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=true vp build --outD
 
 rm -rf "$OUT_DIR"
 mv "$WORK_DIR/apps/web/dist" "$OUT_DIR"
+
+# The build contains all of these, so their notices travel with it.
+mkdir -p "$OUT_DIR/licenses"
+cp "$ROOT_DIR/LICENSE" "$ROOT_DIR/NOTICE" "$ROOT_DIR"/patches/mods/LICENSE-* "$OUT_DIR/licenses/"
+cp "$WORK_DIR/LICENSE" "$OUT_DIR/licenses/LICENSE-t3code"
 
 echo ""
 echo "Build complete:"

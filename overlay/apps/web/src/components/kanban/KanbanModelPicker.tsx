@@ -10,6 +10,7 @@ import { createModelSelection, normalizeModelSlug } from "@t3tools/shared/model"
 import { useMessages } from "gt-react";
 import { CpuIcon } from "lucide-react";
 
+import { useComposerDraftStore } from "~/composerDraftStore";
 import { cn } from "~/lib/utils";
 import { useMergedSettings } from "../../hooks/useSettings";
 import { type AppModelOption, getAppModelOptionsForInstance } from "../../modelSelection";
@@ -18,7 +19,11 @@ import {
   isProviderInstancePickerReady,
 } from "../../providerInstances";
 import { environmentServerConfigsAtom } from "../../state/server";
-import { ComposerEffortColumn, describeComposerEffort } from "../chat/ComposerModelEffort";
+import {
+  ComposerEffortSection,
+  describeComposerEffort,
+  ModelPickerEffortScope,
+} from "../chat/ComposerModelEffort";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import type { TraitsSelectionInput } from "../chat/TraitsPicker";
 
@@ -152,35 +157,40 @@ export function KanbanModelPicker({
   const effort = describeComposerEffort(traitsInput, settings.effortDisplay, controlSize, messages);
 
   return (
-    <ProviderModelPicker
-      environmentId={environmentId}
-      activeInstanceId={activeInstanceId}
-      model={activeModel}
-      lockedProvider={null}
-      instanceEntries={providerInstanceEntries}
-      modelOptionsByInstance={modelOptionsByInstance}
-      size={controlSize}
-      compact={false}
-      popupAlign="start"
-      disabled={disabled}
-      triggerClassName={cn(
-        "group/model-trigger min-w-0 rounded-lg border border-border/70 bg-muted/35 text-foreground transition-colors hover:border-border hover:bg-muted/65 data-popup-open:border-border data-popup-open:bg-muted/70",
-        compact ? "h-7 px-2 text-xs!" : "h-7.5 px-2.5 text-xs!",
-      )}
-      triggerSuffix={effort.suffix}
-      triggerDetail={effort.detail}
-      effortColumn={<ComposerEffortColumn traits={traitsInput} />}
-      onInstanceModelChange={(instanceId, nextModel) => {
-        const preservedOptions =
-          effectiveSelection &&
-          effectiveSelection.instanceId === instanceId &&
-          effectiveSelection.model === nextModel
-            ? effectiveSelection.options
-            : undefined;
-        const next = createModelSelection(instanceId, nextModel, preservedOptions);
-        saveLastKanbanModel(environmentId, next);
-        onChange(next);
-      }}
-    />
+    <ModelPickerEffortScope traits={traitsInput} instanceEntries={providerInstanceEntries}>
+      <ProviderModelPicker
+        environmentId={environmentId}
+        activeInstanceId={activeInstanceId}
+        model={activeModel}
+        lockedProvider={null}
+        instanceEntries={providerInstanceEntries}
+        modelOptionsByInstance={modelOptionsByInstance}
+        size={controlSize}
+        compact={false}
+        popupAlign="start"
+        disabled={disabled}
+        triggerClassName={cn(
+          "group/model-trigger min-w-0 rounded-lg border border-border/70 bg-muted/35 text-foreground transition-colors hover:border-border hover:bg-muted/65 data-popup-open:border-border data-popup-open:bg-muted/70",
+          compact ? "h-7 px-2 text-xs!" : "h-7.5 px-2.5 text-xs!",
+        )}
+        triggerSuffix={effort.suffix}
+        triggerDetail={effort.detail}
+        effortSection={<ComposerEffortSection traits={traitsInput} />}
+        onInstanceModelChange={(instanceId, nextModel) => {
+          const preservedOptions =
+            effectiveSelection &&
+            effectiveSelection.instanceId === instanceId &&
+            effectiveSelection.model === nextModel
+              ? effectiveSelection.options
+              : // The picker stores the effort chosen on another model's row here before picking it.
+                useComposerDraftStore.getState().stickyOptionsByModelByProvider[instanceId]?.[
+                  nextModel
+                ];
+          const next = createModelSelection(instanceId, nextModel, preservedOptions);
+          saveLastKanbanModel(environmentId, next);
+          onChange(next);
+        }}
+      />
+    </ModelPickerEffortScope>
   );
 }

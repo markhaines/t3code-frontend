@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="fingerless-527/t3code-kanban"
-FALLBACK_TAG="v0.1.17-kanban.1"
+REPO="markhaines/t3code-frontend"
+FALLBACK_TAG="v0.1.17-frontend.1"
 if [ -n "${1:-}" ]; then
   TAG="$1"
 else
   TAG="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
   TAG="${TAG:-$FALLBACK_TAG}"
 fi
-T3_VERSION="${TAG%%-kanban.*}"
-ASSET="t3code-kanban-dist-${T3_VERSION}.zip"
-INSTALL_ROOT="${T3CODE_KANBAN_DIR:-$HOME/.t3code-kanban}"
+T3_VERSION="${TAG%%-frontend.*}"
+ASSET="t3code-frontend-dist-${T3_VERSION}.zip"
+INSTALL_ROOT="${T3CODE_FRONTEND_DIR:-$HOME/.t3code-frontend}"
 DIST_DIR="$INSTALL_ROOT/dist"
 IS_UPDATE=0
 if [ -d "$DIST_DIR" ]; then
@@ -48,7 +48,7 @@ fi
 mv "$SRC_DIR" "$DIST_DIR"
 
 echo ""
-echo "Done! T3 Code Kanban (${TAG}) is ready at:"
+echo "Done! T3 Code Frontend (${TAG}) is ready at:"
 echo "  $DIST_DIR"
 echo ""
 if [ "$IS_UPDATE" -eq 1 ]; then
@@ -56,7 +56,7 @@ if [ "$IS_UPDATE" -eq 1 ]; then
   echo "Just press Cmd+R (or Ctrl+R) in T3 Code to reload — no need to re-trust."
 else
   echo "Next step in T3 Code:"
-  echo "  1. Open menu: View -> Use Custom Frontend... (视图 -> 使用自定义前端…)"
+  echo "  1. Open menu: View -> Use Custom Frontend..."
   echo "  2. Choose folder: $DIST_DIR"
-  echo "  3. Click Trust & Use (信任并使用)"
+  echo "  3. Click Trust and Use"
 fi

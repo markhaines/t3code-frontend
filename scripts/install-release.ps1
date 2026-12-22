@@ -1,27 +1,27 @@
 param(
   [string]$Tag = "",
-  [string]$InstallRoot = "$env:USERPROFILE\.t3code-kanban"
+  [string]$InstallRoot = "$env:USERPROFILE\.t3code-frontend"
 )
 
 $ErrorActionPreference = "Stop"
-$Repo = "fingerless-527/t3code-kanban"
-$FallbackTag = "v0.1.17-kanban.1"
+$Repo = "markhaines/t3code-frontend"
+$FallbackTag = "v0.1.17-frontend.1"
 if ([string]::IsNullOrWhiteSpace($Tag)) {
   try {
-    $Latest = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "t3code-kanban-installer" }
+    $Latest = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "t3code-frontend-installer" }
     $Tag = $Latest.tag_name
   } catch {
     $Tag = $FallbackTag
   }
   if ([string]::IsNullOrWhiteSpace($Tag)) { $Tag = $FallbackTag }
 }
-$T3Version = ($Tag -split "-kanban\.")[0]
-$Asset = "t3code-kanban-dist-$T3Version.zip"
+$T3Version = ($Tag -split "-frontend\.")[0]
+$Asset = "t3code-frontend-dist-$T3Version.zip"
 $Url = "https://github.com/$Repo/releases/download/$Tag/$Asset"
 $DistDir = Join-Path $InstallRoot "dist"
 $PrevDir = Join-Path $InstallRoot "dist.prev"
 $IsUpdate = Test-Path $DistDir
-$TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("t3code-kanban-" + [System.Guid]::NewGuid().ToString("N"))
+$TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("t3code-frontend-" + [System.Guid]::NewGuid().ToString("N"))
 
 try {
   New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
@@ -47,7 +47,7 @@ try {
   Move-Item -Path $SrcDir -Destination $DistDir
 
   Write-Host ""
-  Write-Host "Done! T3 Code Kanban ($Tag) is ready at:"
+  Write-Host "Done! T3 Code Frontend ($Tag) is ready at:"
   Write-Host "  $DistDir"
   Write-Host ""
   if ($IsUpdate) {
@@ -57,7 +57,7 @@ try {
     Write-Host "Next step in T3 Code:"
     Write-Host "  1. Open menu: View -> Use Custom Frontend..."
     Write-Host "  2. Choose folder: $DistDir"
-    Write-Host "  3. Click Trust & Use"
+    Write-Host "  3. Click Trust and Use"
   }
 } finally {
   if (Test-Path $TmpDir) { Remove-Item -Recurse -Force $TmpDir }
