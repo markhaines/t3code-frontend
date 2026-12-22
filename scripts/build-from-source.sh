@@ -19,7 +19,7 @@ fi
 echo "Applying sidebar integration patch: $(basename "$PATCH_FILE")"
 git -C "$WORK_DIR" apply "$PATCH_FILE"
 
-# Mark: extra mods, one patch each, layered on the Kanban patch in filename order.
+# Extra mods, one patch each, layered on the Kanban patch in filename order.
 # A mod that no longer applies after a T3 update fails the build: rebase or delete it.
 for MOD in "$ROOT_DIR"/patches/mods/"${T3_TAG}"-*.patch; do
   [ -f "$MOD" ] || continue
@@ -35,6 +35,8 @@ cd "$WORK_DIR"
 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=true pnpm install --frozen-lockfile
 
 echo "Building web frontend..."
+# vp (Vite+) is a T3 dev dependency, so use the copy pnpm just installed.
+export PATH="$WORK_DIR/node_modules/.bin:$PATH"
 cd "$WORK_DIR/apps/web"
 T3CODE_WEB_SOURCEMAP=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=true vp build --outDir dist
 
