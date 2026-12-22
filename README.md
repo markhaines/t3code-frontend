@@ -25,6 +25,22 @@
   <img src="./assets/hero-board-en.png" width="100%" alt="T3 Code Kanban 4-column attention board: Todo, Running with live elapsed timers, Needs Review with native green checkmark and Mark all read, and Viewed/Archived" />
 </p>
 
+> **About this fork (markhaines/t3code-frontend).** A personal T3 Code custom frontend built on
+> [fingerless-527/t3code-kanban](https://github.com/fingerless-527/t3code-kanban). Changes from upstream:
+> all UI text in English (101 strings were hardcoded in Chinese), no GitHub update check, and a
+> `patches/mods/` layer for extra mods, currently [Usage Rings](https://github.com/jcklpe/usage-rings-t3-plugin)
+> (see [patches/mods/README.md](patches/mods/README.md)).
+> The one-line installers below fetch the **upstream** release, not this fork. To use this fork, build from source:
+>
+> ```bash
+> git clone https://github.com/markhaines/t3code-frontend.git && cd t3code-frontend
+> npx -y pnpm@12.26.0 --version >/dev/null   # needs node + pnpm
+> ./scripts/build-from-source.sh v0.1.17      # vp comes from build-tmp/node_modules/.bin, see below
+> ```
+>
+> If `vp` is not on your PATH, run it with `PATH="$PWD/build-tmp/node_modules/.bin:$PWD/build-tmp/apps/web/node_modules/.bin:$PATH"` in front.
+> Then point T3 Code → View → Use Custom Frontend at the `dist` folder. Matches T3 Code v0.1.17 only.
+
 When you run 5–15 AI agents in parallel across projects and machines, a flat sidebar turns into noise. You stop seeing what is still running, what just finished waiting for your review, and what you have already checked.
 
 **T3 Code Kanban** drops a calm, attention-driven Kanban workspace straight into [T3 Code](https://github.com/pingdotgg/t3code) via its official **Use Custom Frontend** loader — no separate server, no binary hacks, bilingual English & Chinese UI following T3's locale, and one click to revert anytime.
