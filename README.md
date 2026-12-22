@@ -43,6 +43,7 @@ It is a fork of [fingerless-527/t3code-kanban](https://github.com/fingerless-527
 ## Features
 
 - Click a card to open its thread in the main T3 Code view. Settle, pin or rename a thread from the card itself.
+- Close out a thread with the **Settle button** in its title bar. If you opened the thread from the board, settling takes you back there.
 - Add tasks from the board with `N`. Each one can start in its own Git worktree.
 - **Tag threads** from the right-click menu, then click a tag to list only the threads that carry it. The same filter works in the sidebar and on the board. T3 Code's server stores the tags, so other machines running this frontend see them too.
 - Give each tag a colour, and its cards on the board are tinted to match. Right-click a thread, choose **Tags…**, then **Color**. Colours are saved per machine.
@@ -127,6 +128,7 @@ These work on the board.
 
 - Clicking a card or a notification opens the thread in the main view. The original opens it in a smaller window over the board, with its own keyboard shortcuts and file previews, and that window is gone here.
 - The board has a tag filter, and you can choose tag colours.
+- An open thread has a Settle button in its title bar. Settling a thread you opened from the board returns you to the board instead of moving on to the next thread. That works from the button, the thread menu and the keyboard shortcut.
 - The picker mod also turns the permissions menu into a slider.
 - About 100 labels that appeared only in Chinese now have English text. The board still follows T3 Code's language setting.
 - "Archive" is now "Settle", because that is the T3 Code action those buttons perform. T3 Code's own archive is separate.

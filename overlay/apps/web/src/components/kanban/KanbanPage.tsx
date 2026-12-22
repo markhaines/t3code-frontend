@@ -15,7 +15,7 @@ import {
 } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { CheckCheckIcon, CircleCheckIcon } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 
@@ -44,6 +44,7 @@ import { useSidebarTagFilter } from "../sidebar/ThreadTags";
 import { SidebarInset } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
 import { KanbanListView, KanbanProjectsView } from "./KanbanAltViews";
+import { rememberBoardExit } from "./boardReturn";
 import {
   type KanbanStagedAttachment,
   deleteQueuedTodoAttachments,
@@ -88,6 +89,15 @@ import {
 export function KanbanPage() {
   const lang = useKanbanLang();
   const navigate = useNavigate();
+  const router = useRouter();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records where the board sent you, so settling that thread can come back
+  useEffect(
+    () =>
+      router.subscribe("onBeforeLoad", ({ toLocation, pathChanged }) => {
+        if (pathChanged) rememberBoardExit(toLocation.pathname);
+      }),
+    [router],
+  );
   const { environments } = useEnvironments();
   const projects = useProjects();
   const rawThreads = useVisibleThreadShells();
