@@ -50,8 +50,8 @@ export function ThreadSettleButton({ threadRef }: { readonly threadRef: ScopedTh
   };
 
   return (
-    <Button className="shrink-0" onClick={() => void settle()}>
-      <CircleCheckIcon aria-hidden />
+    <Button size="xs" className="shrink-0" onClick={() => void settle()}>
+      <CircleCheckIcon className="size-3.5" aria-hidden />
       <T>Settle</T>
     </Button>
   );
