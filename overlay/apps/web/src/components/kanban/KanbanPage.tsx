@@ -497,7 +497,7 @@ export function KanbanPage() {
     );
     toastManager.add({
       type: "success",
-      title: `Archived ${count} threads older than 3 days`,
+      title: `Settled ${count} threads older than 3 days`,
     });
   };
 
@@ -513,7 +513,7 @@ export function KanbanPage() {
     setSelectedKeys(new Set());
     toastManager.add({
       type: "success",
-      title: `Archived ${targets.length} threads`,
+      title: `Settled ${targets.length} threads`,
     });
   };
 
@@ -1201,7 +1201,7 @@ export function KanbanPage() {
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      <span>{tk(lang, "已归档", "Archived")}</span>
+                      <span>{tk(lang, "已归档", "Settled")}</span>
                       <span className="tabular-nums opacity-70">{archivedItems.length}</span>
                     </button>
                   </div>
@@ -1214,7 +1214,7 @@ export function KanbanPage() {
                       {tk(
                         lang,
                         `清理 >3天 (${stale3dCandidates.length})`,
-                        `Archive >3d (${stale3dCandidates.length})`,
+                        `Settle >3d (${stale3dCandidates.length})`,
                       )}
                     </button>
                   ) : null}
@@ -1226,7 +1226,7 @@ export function KanbanPage() {
                       <span>
                         {col4Mode === "viewed"
                           ? tk(lang, "暂无留存对话", "No viewed threads")
-                          : tk(lang, "近 7 天暂无归档", "No archived threads in 7d")}
+                          : tk(lang, "近 7 天暂无归档", "No settled threads in 7d")}
                       </span>
                     </div>
                   ) : null}

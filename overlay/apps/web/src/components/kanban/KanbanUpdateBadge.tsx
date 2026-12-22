@@ -8,6 +8,8 @@ import { tk, useKanbanLang } from "./kanbanI18n";
 export const KANBAN_CURRENT_RELEASE = "v0.1.17-kanban.1";
 const REPO = "fingerless-527/t3code-kanban";
 const STORAGE_KEY = "t3.kanban.update-check.v1";
+// Off in this fork: we build from source, so upstream's release installer does not apply.
+const UPDATE_CHECK_ENABLED: boolean = false;
 const CHECK_INTERVAL_MS = 24 * 3_600_000;
 
 interface CachedUpdateCheck {
@@ -68,7 +70,7 @@ export function KanbanUpdateBadge() {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- silently checks GitHub releases/latest at most once every 24h
   useEffect(() => {
-    return; // local: update check off, we build from source
+    if (!UPDATE_CHECK_ENABLED) return;
     const cached = loadCachedCheck();
     if (cached && Date.now() - cached.checkedAt < CHECK_INTERVAL_MS) {
       return;

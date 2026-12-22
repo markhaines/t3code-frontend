@@ -171,22 +171,22 @@ export function KanbanThreadCard({
         {item.column !== "archived" ? (
           <button
             type="button"
-            aria-label={tk(lang, "验收归档", "Archive")}
+            aria-label={tk(lang, "验收归档", "Settle")}
             onClick={() => onSettle(item)}
             className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-2xs font-medium text-success hover:bg-muted"
           >
             <CheckIcon className="size-3" />
-            {tk(lang, "归档", "Archive")}
+            {tk(lang, "归档", "Settle")}
           </button>
         ) : (
           <button
             type="button"
-            aria-label={tk(lang, "恢复到待验收", "Restore")}
+            aria-label={tk(lang, "恢复到待验收", "Unsettle")}
             onClick={() => onUnsettle(item)}
             className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-2xs font-medium text-foreground hover:bg-muted"
           >
             <RotateCcwIcon className="size-3" />
-            {tk(lang, "恢复", "Restore")}
+            {tk(lang, "恢复", "Unsettle")}
           </button>
         )}
         <button

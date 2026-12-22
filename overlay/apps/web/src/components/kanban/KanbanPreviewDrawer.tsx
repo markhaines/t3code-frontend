@@ -1079,16 +1079,16 @@ export function KanbanPreviewDrawer({
                 <Button
                   size="xs"
                   variant="ghost"
-                  aria-label={tk(lang, "验收归档 (⌘⇧A)", "Archive (Cmd+Shift+A)")}
+                  aria-label={tk(lang, "验收归档 (⌘⇧A)", "Settle (Cmd+Shift+A)")}
                   onClick={onSettle}
                 >
                   <CheckIcon className="size-3.5" />
-                  {tk(lang, "归档", "Archive")}
+                  {tk(lang, "归档", "Settle")}
                 </Button>
               ) : (
                 <Button size="xs" variant="ghost" onClick={onUnsettle}>
                   <RotateCcwIcon className="size-3.5" />
-                  {tk(lang, "恢复", "Restore")}
+                  {tk(lang, "恢复", "Unsettle")}
                 </Button>
               )}
               <Button

@@ -221,7 +221,7 @@ export function KanbanListView({
               )}
             </Button>
             <Button size="xs" disabled={selectedKeys.size === 0} onClick={onBatchSettle}>
-              {tk(lang, "批量归档", "Archive selected")}
+              {tk(lang, "批量归档", "Settle selected")}
             </Button>
           </div>
         </div>
@@ -296,7 +296,7 @@ export function KanbanListView({
                     onClick={() => onSettle(item)}
                     className="rounded border border-border px-2 py-0.5 text-2xs hover:border-success hover:text-success"
                   >
-                    {tk(lang, "归档", "Archive")}
+                    {tk(lang, "归档", "Settle")}
                   </button>
                 </div>
               </div>
