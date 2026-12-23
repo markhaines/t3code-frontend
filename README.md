@@ -18,14 +18,15 @@
   <a href="#quick-start">Quick Start</a> ·
   <a href="#features">Features</a> ·
   <a href="#shortcuts">Shortcuts</a> ·
-  <a href="./patches/mods/README.md">Mods</a>
+  <a href="./patches/mods/README.md">Mods</a> ·
+  <a href="./CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
   <img src="./assets/hero-board-en.png" width="100%" alt="Kanban board with four columns: Todo, Running with live timers, Needs Review with a Mark all read button, and Viewed" />
 </p>
 
-<p align="center"><sub>Illustrations from the original project. In this fork "Archived" reads "Settled", and the update badge and the Open button are gone.</sub></p>
+<p align="center"><sub>Illustrations from the original project. In this fork "Archived" reads "Settled", the update badge and the Open button are gone, and the cards look like the ones under <a href="#features">Features</a>.</sub></p>
 
 ## What It Does
 
@@ -45,12 +46,17 @@ It is a fork of [fingerless-527/t3code-kanban](https://github.com/fingerless-527
 - Click a card to open its thread in the main T3 Code view. Settle, pin or rename a thread from the card itself.
 - Close out a thread with the **Settle button** in its title bar. If you opened the thread from the board, settling takes you back there.
 - Each card carries a coloured tile with its **thread group's** icon. A card with an amber glow is waiting for you.
+- Trim the Viewed column to threads **active within 1, 12 or 48 hours**. Pinned threads and ones with an open pull request always stay.
 - Add tasks from the board with `N`. Each one can start in its own Git worktree.
 - **Tag threads** from the right-click menu, then click a tag to list only the threads that carry it. The same filter works in the sidebar and on the board. T3 Code's server stores the tags, so other machines running this frontend see them too.
 - Give each tag a colour, and its cards on the board are tinted to match. Right-click a thread, choose **Tags…**, then **Color**. Colours are saved per machine.
 - Pick a model and its effort level in one click: hover a model and click one of its bars. The five models you used most in the last two weeks sit at the top of the Favorites tab.
 - The thread details card shows output speed in tokens per second and how much of the last request came from the prompt cache.
 - Usage rings show each account's session limit in the top half and its weekly limit in the bottom half. They turn amber at 20% left and red at 10%. Hover for the numbers and reset time.
+
+<p align="center">
+  <img src="./assets/cards.png" width="100%" alt="Three cards on the board, each with a coloured group tile: one running with a timer, one with an amber glow and the word Answer, and one marked Done with an open pull request" />
+</p>
 
 <p align="center">
   <img src="./assets/tag-colors.png" width="100%" alt="Three cards on the board: one tinted blue with a blue Work tag, one tinted orange with an orange Home tag, and one plain card whose Misc tag has no chosen colour" />
@@ -139,7 +145,9 @@ These work on the board.
 
 If you only want the board, use the [original project](https://github.com/fingerless-527/t3code-kanban). `README_CN.md` came from there and describes that version.
 
-## Updating T3 Code
+## Updates
+
+The [changelog](./CHANGELOG.md) lists what changed in each release. New releases come out about once a week when there is something to ship, and sooner for fixes. [RELEASING.md](./RELEASING.md) has the details.
 
 Each release matches one T3 Code version. After T3 Code updates, choose **View → Restore Bundled Frontend** if something looks wrong, and wait for a release here with the new version number. If you build your own, the patches need moving to the new version first, and a mod that no longer fits stops the build with an error. The [mods notes](./patches/mods/README.md) explain the naming.
 
