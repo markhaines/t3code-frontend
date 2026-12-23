@@ -156,3 +156,7 @@ Each release matches one T3 Code version. After T3 Code updates, choose **View â
 The board is by [fingerless-527](https://github.com/fingerless-527). [jcklpe](https://github.com/jcklpe) made the rings, based on [Minimal Usage Display](https://github.com/juliobsz/minimal-usage-display) by [juliobsz](https://github.com/juliobsz). [nihar5hah](https://github.com/nihar5hah) made recent models and the speed and cache rows, [Guria](https://github.com/Guria) made thread tags, and [Deepusleepy](https://github.com/Deepusleepy) made the picker, which [0xVirlx](https://github.com/0xVirlx) brought to v0.1.17. T3 Code is by [T3 Tools](https://github.com/pingdotgg/t3code).
 
 MIT: see [LICENSE](LICENSE), [NOTICE](NOTICE) and the mod licences in [`patches/mods`](patches/mods). This is an unofficial project, not affiliated with or endorsed by T3 Tools, Inc.
+
+## Local server previews
+
+[Plane in native Issues](PLANE-PREVIEW.md) requires a separate patched server and web build. It is excluded from the frontend ZIP.

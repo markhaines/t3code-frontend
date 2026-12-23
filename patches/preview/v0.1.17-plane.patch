@@ -1,0 +1,1200 @@
+diff --git a/apps/server/src/issue/IssueService.test.ts b/apps/server/src/issue/IssueService.test.ts
+index e138a710..2a256391 100644
+--- a/apps/server/src/issue/IssueService.test.ts
++++ b/apps/server/src/issue/IssueService.test.ts
+@@ -1,3 +1,8 @@
++import { vi } from "vite-plus/test";
++import * as Plane from "./PlaneIssueTracker.ts";
++import * as Connections from "./IssueTrackerConnections.ts";
++import * as Host from "./IssueTrackerHostLive.ts";
++import * as Secrets from "../auth/ServerSecretStore.ts";
+ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+ import * as NodeServices from "@effect/platform-node/NodeServices";
+ import { describe, expect, it } from "@effect/vitest";
+@@ -881,3 +886,91 @@ describe("IssueService with a standalone tracker", () => {
+     }).pipe(Effect.scoped),
+   );
+ });
++
++it.effect("Plane Settings connects, binds, lists, reads and unbinds a native issue", () => {
++  const tracker = IssueTrackerKind.make("plane");
++  const projectId = "web" as ProjectId;
++  const registry = Layer.effect(
++    IssueTrackerRegistry.IssueTrackerRegistry,
++    Plane.make.pipe(Effect.map((api) => IssueTrackerRegistry.fromTrackers([api]))),
++  ).pipe(Layer.provide(Host.layer));
++  const services = Layer.merge(Connections.layer, IssueService.layer).pipe(
++    Layer.provide(
++      Layer.mergeAll(
++        registry,
++        IssueTrackerBindings.layer,
++        projectServiceLayer([project({ id: "web" }), project({ id: "other" })]),
++        Layer.succeed(RepositoryIdentityResolver.RepositoryIdentityResolver, {
++          resolve: () => Effect.succeed(null),
++        }),
++      ),
++    ),
++    Layer.provide(Secrets.layer),
++    Layer.provide(
++      Layer.merge(
++        SqlitePersistence.layerMemory,
++        ServerConfig.layerTest(process.cwd(), { prefix: "plane-fixture-" }),
++      ),
++    ),
++    Layer.provide(Layer.merge(NodeServices.layer, NodeCrypto.layer)),
++  );
++  return Effect.gen(function* () {
++    const id = "e4135836-383f-477c-9c01-90ee83f3a038";
++    const item = {
++      id,
++      sequence_id: 42,
++      name: "Inspect backups",
++      created_at: "2026-12-20T00:00:00Z",
++      description: "Fixture body",
++      state: { name: "Review", group: "started" },
++    };
++    const fetcher = vi.fn(async (url: URL, init: RequestInit) => {
++      expect(url.origin).toBe("https://plane.test");
++      expect(init).toMatchObject({
++        method: "GET",
++        redirect: "error",
++        headers: { "X-API-Key": "fixture" },
++      });
++      if (url.pathname.endsWith("/users/me/")) return Response.json({ id: "user" });
++      if (url.pathname.endsWith("/projects/"))
++        return Response.json({ results: [{ id, identifier: "LAB", name: "Lab" }] });
++      return Response.json(url.pathname.endsWith("/work-items/") ? { results: [item] } : item);
++    });
++    vi.stubGlobal("fetch", fetcher);
++    const settings = yield* Connections.IssueTrackerConnections;
++    const issues = yield* IssueService.IssueService;
++    const saved = yield* settings.connect({
++      tracker,
++      token: "fixture",
++      fields: { baseUrl: "https://plane.test", workspace: "team" },
++    });
++    const scope = saved.scopes[0]!.key;
++    const ref = { tracker, scope, projectId, key: "LAB-42" };
++    yield* Effect.flip(issues.detail(ref));
++    yield* settings.bindProject({ projectId, binding: { tracker, scope } });
++    expect((yield* issues.list({ state: "open" })).entries).toMatchObject([
++      { ...ref, title: item.name },
++    ]);
++    expect(yield* issues.detail(ref)).toMatchObject({
++      body: item.description,
++      writable: false,
++      state: { name: "Review" },
++    });
++    const url = "https://plane.test/team/browse/LAB-42/";
++    expect(yield* issues.linkMetadata(ref)).toMatchObject({ url });
++    expect(yield* issues.resolveUrl(url, projectId)).toMatchObject({ ...ref, writable: false });
++    // A changed workspace must not inherit an already cached detail.
++    yield* settings.connect({
++      tracker,
++      token: "fixture",
++      fields: { baseUrl: "https://plane.test", workspace: "second" },
++    });
++    yield* Effect.flip(issues.detail(ref));
++    fetcher.mockClear();
++    yield* Effect.flip(issues.resolveUrl(url.replace("team", "another"), projectId));
++    yield* Effect.flip(issues.detail({ ...ref, projectId: "other" as ProjectId }));
++    yield* settings.connect({ tracker, token: null });
++    yield* Effect.flip(issues.detail(ref));
++    expect(fetcher).not.toHaveBeenCalled();
++  }).pipe(Effect.provide(services), Effect.ensuring(Effect.sync(() => vi.unstubAllGlobals())));
++});
+diff --git a/apps/server/src/issue/IssueService.ts b/apps/server/src/issue/IssueService.ts
+index 0c1194e4..c38f77ce 100644
+--- a/apps/server/src/issue/IssueService.ts
++++ b/apps/server/src/issue/IssueService.ts
+@@ -382,7 +382,7 @@ const make = Effect.gen(function* () {
+     api: StandaloneIssueTrackerApi,
+   ): Effect.Effect<SupportedProject & { readonly writable: boolean }, IssueError> => {
+     const host = ref.host?.trim().toLowerCase();
+-    if (host !== undefined && host !== api.standalone.host) {
++    if (ref.tracker === "plane" || (host !== undefined && host !== api.standalone.host)) {
+       return Effect.fail(new IssueUnavailableError({ reason: "tracker-unsupported" }));
+     }
+     return projects.getShell(ref.projectId).pipe(
+@@ -438,11 +438,11 @@ const make = Effect.gen(function* () {
+           const own = onHost.find(
+             (candidate) => candidate.scope.toLowerCase() === scope.toLowerCase(),
+           );
+-          const served = own ?? onHost[0];
++          const served = own ?? (ref.tracker === "plane" ? undefined : onHost[0]);
+           if (served === undefined) {
+             return yield* new IssueUnavailableError({ reason: "tracker-unsupported" });
+           }
+-          return { ...served, scope, writable: own !== undefined };
++          return { ...served, scope, writable: own !== undefined && ref.tracker !== "plane" };
+         }),
+       ),
+     );
+@@ -667,7 +667,10 @@ const make = Effect.gen(function* () {
+   const detail: IssueService["Service"]["detail"] = (input) =>
+     requireProject(input).pipe(
+       Effect.tap((project) =>
+-        input.refresh === true ? invalidateDetail(project, input.key) : Effect.void,
++        // Plane credentials can change in place. Revalidate the bound identity before showing detail.
++        input.refresh === true || project.tracker === "plane"
++          ? invalidateDetail(project, input.key)
++          : Effect.void,
+       ),
+       Effect.flatMap((project) =>
+         Cache.get(
+@@ -938,15 +941,40 @@ const make = Effect.gen(function* () {
+       // A link names its server's port; a binding does only when its remote or web URL did.
+       const authority = new URL(url).host.toLowerCase();
+       const { supported } = yield* listProjects({ host: link.host, authority });
+-      const onHost = supported.filter((project) => project.tracker === tracker);
++      // Plane links identify an instance and workspace. Never borrow another binding.
++      const onHost = supported.filter(
++        (project) =>
++          project.tracker === tracker &&
++          (tracker !== "plane" || project.scope.startsWith(link.scope + "@")),
++      );
+       const onAuthority = onHost.filter((project) => project.host === authority);
+-      const onTracker = onAuthority.length > 0 ? onAuthority : onHost;
++      const preferredPlane = onHost.filter((project) => project.project.id === preferredProjectId);
++      if (
++        tracker === "plane" &&
++        preferredPlane.length === 0 &&
++        new Set(onHost.map((project) => project.accountId)).size > 1
++      ) {
++        return yield* new IssueOperationError({
++          operation: "resolveUrl",
++          detail: "Open this Plane link from a bound project to choose the account.",
++        });
++      }
++      const onTracker =
++        tracker === "plane" && preferredPlane.length > 0
++          ? preferredPlane
++          : onAuthority.length > 0
++            ? onAuthority
++            : onHost;
+       const preferFirst = (projects: ReadonlyArray<SupportedProject>) =>
+         projects.find((project) => project.project.id === preferredProjectId) ?? projects[0];
+       const scope = link.scope.toLowerCase();
+       const serve = (candidates: ReadonlyArray<SupportedProject>) => {
+         const own =
+-          preferFirst(candidates.filter((project) => project.scope.toLowerCase() === scope)) ??
++          preferFirst(
++            candidates.filter(
++              (project) => tracker === "plane" || project.scope.toLowerCase() === scope,
++            ),
++          ) ??
+           preferFirst(
+             candidates.filter(
+               (project) => project.scope.toLowerCase() === gitHost?.link.scopeAlias,
+@@ -957,7 +985,7 @@ const make = Effect.gen(function* () {
+         const served = {
+           ...lender,
+           scope: own === undefined ? link.scope : lender.scope,
+-          writable: own !== undefined,
++          writable: own !== undefined && tracker !== "plane",
+         };
+         const resolved = {
+           projectId: lender.project.id,
+@@ -1034,7 +1062,7 @@ const make = Effect.gen(function* () {
+           .getIssue({
+             cwd: found.lender.project.workspaceRoot,
+             host: found.lender.host,
+-            scope: link.scope,
++            scope: tracker === "plane" ? found.served.scope : link.scope,
+             key: link.key,
+           })
+           .pipe(Effect.mapError(toIssueError("resolveUrl")), Effect.result);
+diff --git a/apps/server/src/issue/IssueTrackerRegistry.ts b/apps/server/src/issue/IssueTrackerRegistry.ts
+index 6a0fad60..c67f65d9 100644
+--- a/apps/server/src/issue/IssueTrackerRegistry.ts
++++ b/apps/server/src/issue/IssueTrackerRegistry.ts
+@@ -41,6 +41,7 @@ export function fromTrackers(
+ const STANDALONE_TRACKERS = new Map([
+   [IssueTrackerKind.make("linear"), () => import("@t3tools/issue-tracker-linear/server/driver")],
+   [IssueTrackerKind.make("jira"), () => import("@t3tools/issue-tracker-jira/server/driver")],
++  [IssueTrackerKind.make("plane"), () => import("./PlaneIssueTracker.ts")],
+ ]);
+
+ const make = Effect.gen(function* () {
+diff --git a/apps/server/src/issue/PlaneIssueTracker.test.ts b/apps/server/src/issue/PlaneIssueTracker.test.ts
+new file mode 100644
+index 00000000..6ae9c838
+--- /dev/null
++++ b/apps/server/src/issue/PlaneIssueTracker.test.ts
+@@ -0,0 +1,205 @@
++import { IssueTrackerHost } from "@t3tools/source-control-core/server/IssueTrackerHost";
++import * as Effect from "effect/Effect";
++import * as Option from "effect/Option";
++import { afterEach, describe, expect, it, vi } from "vite-plus/test";
++
++import { make } from "./PlaneIssueTracker.ts";
++
++const credential = {
++  token: "fixture-only-token",
++  fields: { baseUrl: "https://plane.test", workspace: "household" },
++};
++const projectId = "c1e869ac-71b8-4b6a-a6c5-23e6229cdcd3";
++const project = { id: projectId, identifier: "LAB", name: "Homelab" };
++const base = { cwd: "/fixture", host: "plane", scope: "LAB" };
++const issue = {
++  id: "e4135836-383f-477c-9c01-90ee83f3a038",
++  sequence_id: 42,
++  name: "Inspect backups",
++  description_stripped: "Compare snapshot timestamps.",
++  created_at: "2026-12-21T08:30:00Z",
++  updated_at: "2026-12-22T09:30:00Z",
++  state: { group: "completed", name: "Done" },
++  assignees: [{ id: "viewer-id", display_name: "Fixture User" }],
++  labels: [{ name: "backup", color: "#8877ff" }],
++};
++
++const tracker = () =>
++  Effect.runPromise(
++    make.pipe(
++      Effect.provideService(IssueTrackerHost, {
++        credentials: { get: () => Effect.succeed(Option.some(credential)) },
++      }),
++    ),
++  );
++
++afterEach(() => vi.unstubAllGlobals());
++
++describe("Plane read-only tracker", () => {
++  it("connects and renders a Plane issue through the native tracker contract", async () => {
++    const fetcher = vi.fn((input: URL, init: RequestInit) => {
++      expect(input.origin).toBe(credential.fields.baseUrl);
++      expect(init).toMatchObject({
++        method: "GET",
++        redirect: "error",
++        headers: { "X-API-Key": credential.token },
++      });
++      if (input.pathname.endsWith("/users/me/"))
++        return Promise.resolve(Response.json({ id: "viewer-id", display_name: "Fixture User" }));
++      if (input.pathname.endsWith("/projects/"))
++        return Promise.resolve(Response.json({ results: [project], next_page_results: false }));
++      if (input.pathname.endsWith(`/${projectId}/work-items/`))
++        return Promise.resolve(
++          Response.json({
++            results: [issue],
++            next_page_results: true,
++            next_cursor: "20:1:0",
++          }),
++        );
++      if (input.pathname.endsWith("/work-items/LAB-42/"))
++        return Promise.resolve(Response.json({ id: issue.id, sequence_id: 42 }));
++      expect(input.pathname).toBe(
++        `/api/v1/workspaces/household/projects/${projectId}/work-items/${issue.id}/`,
++      );
++      expect(input.searchParams.get("expand")).toContain("state");
++      return Promise.resolve(Response.json(issue));
++    });
++    vi.stubGlobal("fetch", fetcher);
++    const api = await tracker();
++    const connection = await Effect.runPromise(api.probeCredential(credential));
++    expect(connection).toEqual({
++      account: "Fixture User",
++      workspace: "https://plane.test/household",
++      scopes: [{ key: expect.stringMatching(/^LAB@/), name: "Homelab" }],
++    });
++    const scope = connection.scopes[0]!.key;
++    const listed = await Effect.runPromise(
++      api.listIssues({
++        ...base,
++        scope,
++        state: "closed",
++        involvement: "assigned",
++        viewer: "viewer-id",
++        query: "lab-42",
++        limit: 20,
++        sort: "updated",
++      }),
++    );
++    expect(listed).toMatchObject({
++      items: [
++        {
++          displayKey: "LAB-42",
++          url: "https://plane.test/household/browse/LAB-42/",
++          state: { category: "closed", name: "Done" },
++        },
++      ],
++      nextCursor: "20:1:0",
++    });
++    const detail = await Effect.runPromise(api.getIssue({ ...base, scope, key: "LAB-42" }));
++    expect(detail.body).toBe("Compare snapshot timestamps.");
++    expect(Object.values(detail.viewerPermissions).every((allowed) => !allowed)).toBe(true);
++    expect(api.create).toBeUndefined();
++    const link = api.parseIssueUrl(new URL(detail.url));
++    expect(link?.workspace).toBe(connection.workspace);
++    expect(
++      api.parseIssueUrl(new URL("https://different.test/household/browse/LAB-42/"))?.workspace,
++    ).not.toBe(connection.workspace);
++    expect(fetcher).toHaveBeenCalledTimes(9);
++  });
++
++  it("does not send the key for an invalid origin or a mismatched issue scope", async () => {
++    const fetcher = vi.fn();
++    vi.stubGlobal("fetch", fetcher);
++    const api = await tracker();
++    await expect(
++      Effect.runPromise(
++        api.probeCredential({
++          ...credential,
++          fields: { ...credential.fields, baseUrl: "https://plane.test@different.test" },
++        }),
++      ),
++    ).rejects.toThrow(/HTTPS origin/);
++    await expect(Effect.runPromise(api.getIssue({ ...base, key: "OTHER-42" }))).rejects.toThrow(
++      /does not match this project/,
++    );
++    expect(fetcher).not.toHaveBeenCalled();
++  });
++});
++
++it("searches across project cursors without accepting sparse workspace search hits as summaries", async () => {
++  const cursors: (string | null)[] = [];
++  vi.stubGlobal("fetch", async (url: URL) => {
++    if (url.pathname.endsWith("/users/me/")) return Response.json({ id: "one" });
++    if (url.pathname.endsWith("/projects/")) return Response.json({ results: [project] });
++    expect(url.pathname).toBe(`/api/v1/workspaces/household/projects/${projectId}/work-items/`);
++    const cursor = url.searchParams.get("cursor");
++    cursors.push(cursor);
++    return Response.json(
++      cursor
++        ? { results: [issue], next_page_results: false, next_cursor: "20:2:0" }
++        : {
++            results: [{ ...issue, name: "Other" }],
++            next_page_results: true,
++            next_cursor: "20:1:0",
++          },
++    );
++  });
++  const api = await tracker();
++  const scope = (await Effect.runPromise(api.probeCredential(credential))).scopes[0]!.key;
++  const input = {
++    ...base,
++    scope,
++    state: "all",
++    involvement: "all",
++    viewer: null,
++    sort: "updated",
++    query: "BACKUPS",
++    limit: 20,
++  } as const;
++  expect(await Effect.runPromise(api.listIssues(input))).toMatchObject({
++    items: [{ key: "LAB-42" }],
++    nextCursor: null,
++  });
++  expect(cursors).toEqual([null, "20:1:0"]);
++  for (const alternate of [
++    { ...credential.fields, workspace: "second" },
++    { ...credential.fields, baseUrl: "https://other.test" },
++  ]) {
++    const other = (
++      await Effect.runPromise(api.probeCredential({ ...credential, fields: alternate }))
++    ).scopes[0]!.key;
++    await expect(Effect.runPromise(api.listIssues({ ...input, scope: other }))).rejects.toThrow(
++      /bind/,
++    );
++  }
++});
++
++it("rejects redirects and never relays error bodies", async () => {
++  const fetcher = vi.fn(async (url: URL, init: RequestInit) => {
++    expect(url.origin).toBe("https://plane.test");
++    expect(init.redirect).toBe("error");
++    return new Response("private upstream details", {
++      status: 302,
++      headers: { location: "https://elsewhere.test/" },
++    });
++  });
++  vi.stubGlobal("fetch", fetcher);
++  const api = await tracker();
++  await expect(Effect.runPromise(api.getViewer(base))).rejects.toThrow("Plane returned HTTP 302.");
++  expect(fetcher).toHaveBeenCalledTimes(1);
++});
++
++it("keeps identical ticket numbers separate after changing the signed-in user", async () => {
++  let user = "first";
++  vi.stubGlobal("fetch", async (url: URL) =>
++    url.pathname.endsWith("/users/me/")
++      ? Response.json({ id: user })
++      : Response.json({ results: [project] }),
++  );
++  const api = await tracker();
++  const scope = (await Effect.runPromise(api.probeCredential(credential))).scopes[0]!.key;
++  user = "second";
++  await expect(Effect.runPromise(api.getIssue({ ...base, scope, key: "LAB-42" }))).rejects.toThrow(
++    /bind/,
++  );
++});
+diff --git a/apps/server/src/issue/PlaneIssueTracker.ts b/apps/server/src/issue/PlaneIssueTracker.ts
+new file mode 100644
+index 00000000..48b6af3c
+--- /dev/null
++++ b/apps/server/src/issue/PlaneIssueTracker.ts
+@@ -0,0 +1,473 @@
++import { createHash } from "node:crypto";
++import { IssueTrackerKind, type IssueCapabilities, type IssueState } from "@t3tools/contracts";
++import {
++  IssueTrackerError,
++  type IssueTrackerCredential,
++  type StandaloneIssueTrackerApi,
++  type TrackerIssueSummary,
++} from "@t3tools/source-control-core/server/IssueTracker";
++import { IssueTrackerHost } from "@t3tools/source-control-core/server/IssueTrackerHost";
++import * as Effect from "effect/Effect";
++import * as Option from "effect/Option";
++
++const KIND = IssueTrackerKind.make("plane");
++const CAPABILITIES: IssueCapabilities = {
++  create: false,
++  edit: false,
++  comment: false,
++  labels: false,
++  assignees: false,
++  reactions: false,
++  templates: false,
++  linkedPullRequests: false,
++  events: false,
++  search: true,
++};
++
++const TRACKER = {
++  tracker: KIND,
++  displayName: "Plane",
++  host: "plane",
++  scopeNoun: "project",
++  credential: {
++    label: "Personal API key",
++    helpUrl: null,
++    fields: [
++      { key: "baseUrl", label: "Plane server origin", placeholder: "https://plane.example.com" },
++      { key: "workspace", label: "Workspace slug", placeholder: "my-workspace" },
++    ],
++  },
++} satisfies StandaloneIssueTrackerApi["standalone"];
++
++const EXPAND = { expand: "state,assignees,labels,created_by" };
++const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/i;
++const PREFIX = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
++const KEY = /^([a-z0-9][a-z0-9_-]{0,63})-([1-9]\d{0,14})$/i;
++const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
++
++function fail(operation: string, detail: string, reason: IssueTrackerError["reason"] = "failed") {
++  return new IssueTrackerError({ tracker: KIND, operation, reason, detail });
++}
++
++function settings(credential: IssueTrackerCredential) {
++  const url = URL.parse(credential.fields.baseUrl?.trim() ?? "");
++  const workspace = credential.fields.workspace?.trim() ?? "";
++  if (
++    url === null ||
++    url.protocol !== "https:" ||
++    url.username ||
++    url.password ||
++    url.pathname !== "/" ||
++    url.search ||
++    url.hash ||
++    !SLUG.test(workspace) ||
++    !credential.token.trim()
++  ) {
++    throw fail("connect", "Enter the HTTPS origin of your Plane instance and its workspace slug.");
++  }
++  return { origin: url.origin, workspace, token: credential.token.trim() };
++}
++
++type Connection = ReturnType<typeof settings>;
++type Row = Record<string, unknown>;
++
++function row(input: unknown): Row {
++  return typeof input === "object" && input !== null && !Array.isArray(input) ? (input as Row) : {};
++}
++
++function str(input: unknown): string {
++  return typeof input === "string" ? input.trim() : "";
++}
++
++function array(input: unknown): readonly unknown[] {
++  return Array.isArray(input) ? input : [];
++}
++
++function date(input: unknown): string | null {
++  const when = Date.parse(str(input));
++  return Number.isFinite(when) ? new Date(when).toISOString() : null;
++}
++
++// T3 persists thread links by tracker/host/scope/key, without an account column.
++const fingerprint = (...parts: string[]) =>
++  createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 32);
++const linkScope = (key: string, origin: string, workspace: string) =>
++  key + "@" + fingerprint(origin, workspace);
++
++function parseUrl(url: URL) {
++  const match = /^\/([^/]+)\/browse\/([^/]+)\/?$/.exec(url.pathname);
++  if (url.protocol !== "https:" || url.username || url.password || match === null) return null;
++  const workspace = match[1] ?? "";
++  const key = (match[2] ?? "").toUpperCase();
++  const scope = KEY.exec(key)?.[1];
++  if (!SLUG.test(workspace) || scope === undefined) return null;
++  // The generic resolver checks this against the canonical URL returned by the connected account.
++  return {
++    host: TRACKER.host,
++    scope: linkScope(scope, url.origin, workspace),
++    key,
++    workspace: url.origin + "/" + workspace,
++  };
++}
++
++function page(data: unknown, operation: string) {
++  const value = row(data);
++  const results = Array.isArray(data) ? data : value.results;
++  if (value.next_page_results === true && !str(value.next_cursor))
++    throw fail(operation, "Missing Plane page cursor.");
++  if (!Array.isArray(results)) throw fail(operation, "Plane returned an unexpected list response.");
++  return {
++    rows: results.map(row),
++    next: value.next_page_results === true ? str(value.next_cursor) || null : null,
++  };
++}
++
++function stateOf(data: Row): IssueState {
++  const state = row(data.state);
++  const group = str(state.group).toLowerCase();
++  const closed =
++    group === "completed" ||
++    group === "canceled" ||
++    group === "cancelled" ||
++    date(data.completed_at) !== null;
++  return {
++    category: closed ? "closed" : "open",
++    name: str(state.name) || (closed ? "Completed" : "Open"),
++    ...(group === "cancelled" || group === "canceled" ? { closeReason: "cancelled" } : {}),
++  };
++}
++
++function actor(input: unknown) {
++  const profile = row(input);
++  const login = str(profile.id) || str(profile.username) || str(input);
++  return login
++    ? { login, name: str(profile.display_name) || str(profile.username) || null, avatarUrl: null }
++    : null;
++}
++
++function summary(data: Row, config: Connection, scope: string): TrackerIssueSummary | null {
++  const createdAt = date(data.created_at);
++  const updatedAt = date(data.updated_at) ?? createdAt;
++  const seq = data.sequence_id;
++  const title = str(data.name);
++  if (
++    typeof seq !== "number" ||
++    !Number.isSafeInteger(seq) ||
++    seq < 1 ||
++    !title ||
++    !createdAt ||
++    !updatedAt
++  )
++    return null;
++  const key = `${scope}-${seq}`;
++  return {
++    key,
++    displayKey: key,
++    title,
++    url: `${config.origin}/${encodeURIComponent(config.workspace)}/browse/${key}/`,
++    author: actor(data.created_by),
++    state: stateOf(data),
++    createdAt,
++    updatedAt,
++    closedAt: date(data.completed_at),
++    assignees: array(data.assignees).flatMap((person) => {
++      const value = actor(person);
++      return value === null ? [] : [value];
++    }),
++    labels: array(data.labels).flatMap((entry) => {
++      const label = row(entry);
++      const name = str(label.name);
++      const color = str(label.color);
++      return name ? [{ name, color: /^#?[a-f0-9]{6}$/i.test(color) ? color : null }] : [];
++    }),
++    commentCount: 0,
++  };
++}
++
++function request(
++  config: Connection,
++  operation: string,
++  path: string,
++  query: Readonly<Record<string, string>> = {},
++) {
++  return Effect.tryPromise({
++    try: async (signal) => {
++      const url = new URL(path, config.origin);
++      if (url.origin !== config.origin) throw fail(operation, "Invalid Plane endpoint.");
++      url.search = new URLSearchParams(query).toString();
++      const response = await fetch(url, {
++        method: "GET",
++        redirect: "error",
++        headers: { Accept: "application/json", "X-API-Key": config.token },
++        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
++      });
++      if (!response.ok) {
++        const status = response.status;
++        await response.body?.cancel().catch(() => undefined);
++        throw fail(
++          operation,
++          `Plane returned HTTP ${status}.`,
++          status === 401 || status === 403
++            ? "unauthenticated"
++            : status === 404
++              ? "not-found"
++              : status === 429
++                ? "rate-limited"
++                : "failed",
++        );
++      }
++      if (!response.headers.get("content-type")?.includes("application/json")) {
++        await response.body?.cancel().catch(() => undefined);
++        throw fail(
++          operation,
++          "Plane did not return JSON. Check the configured origin and API route.",
++        );
++      }
++      return (await response.json()) as unknown;
++    },
++    catch: (error) =>
++      error instanceof IssueTrackerError
++        ? error
++        : fail(
++            operation,
++            "Could not read Plane. Check its HTTPS origin, network access and redirects.",
++          ),
++  });
++}
++
++const workspacePath = (config: Connection) =>
++  `/api/v1/workspaces/${encodeURIComponent(config.workspace)}`;
++
++const validated = (credential: IssueTrackerCredential) =>
++  Effect.try({
++    try: () => settings(credential),
++    catch: (error) =>
++      error instanceof IssueTrackerError ? error : fail("connect", "Invalid Plane settings."),
++  });
++
++const asPage = (data: unknown, operation: string) =>
++  Effect.try({
++    try: () => page(data, operation),
++    catch: (error) =>
++      error instanceof IssueTrackerError ? error : fail(operation, "Unexpected Plane response."),
++  });
++
++function projects(config: Connection) {
++  return Effect.gen(function* () {
++    let cursor: string | null = null;
++    const list: { id: string; key: string; name: string }[] = [];
++    const seen = new Set<string>();
++    do {
++      const data: unknown = yield* request(
++        config,
++        "projects",
++        `${workspacePath(config)}/projects/`,
++        {
++          per_page: "100",
++          ...(cursor === null ? {} : { cursor }),
++        },
++      );
++      const result = yield* asPage(data, "projects");
++      for (const value of result.rows) {
++        const id = str(value.id);
++        const key = str(value.identifier).toUpperCase();
++        const name = str(value.name);
++        if (ID.test(id) && PREFIX.test(key) && name) list.push({ id, key, name });
++      }
++      cursor = result.next;
++      if (cursor !== null) {
++        if (seen.has(cursor) || seen.size >= 49) {
++          return yield* fail("projects", "Plane's project listing did not finish within 50 pages.");
++        }
++        seen.add(cursor);
++      }
++    } while (cursor !== null);
++    return list;
++  });
++}
++
++export const make: Effect.Effect<StandaloneIssueTrackerApi, never, IssueTrackerHost> = Effect.gen(
++  function* () {
++    const tracker = yield* IssueTrackerHost;
++    const connection = tracker.credentials.get(KIND).pipe(
++      Effect.flatMap((saved) =>
++        Option.match(saved, {
++          onNone: () =>
++            Effect.fail(
++              fail("connect", "Connect Plane in Source control & issues.", "unauthenticated"),
++            ),
++          onSome: validated,
++        }),
++      ),
++    );
++    const getProfile = (config: Connection) =>
++      request(config, "profile", "/api/v1/users/me/").pipe(Effect.map(row));
++    const boundProject = (config: Connection, scope: string) =>
++      Effect.gen(function* () {
++        const [profile, visible] = yield* Effect.all([getProfile(config), projects(config)], {
++          concurrency: 2,
++        });
++        const userId = str(profile.id);
++        const match = visible.find(
++          ({ key, id }) =>
++            scope ===
++            linkScope(key, config.origin, config.workspace) + "@" + fingerprint(userId, id),
++        );
++        if (!userId || !match)
++          return yield* fail(
++            "binding",
++            "Reconnect and bind this Plane project in Settings.",
++            "not-found",
++          );
++        return match;
++      });
++    const getOne = (config: Connection, input: { readonly scope: string; readonly key: string }) =>
++      Effect.gen(function* () {
++        const scope = input.scope.split("@")[0] ?? "";
++        const key = input.key.toUpperCase();
++        const parsed = KEY.exec(key);
++        if (parsed === null || parsed[1] !== scope) {
++          return yield* fail(
++            "getIssue",
++            "Plane issue key does not match this project.",
++            "not-found",
++          );
++        }
++        const project = yield* boundProject(config, input.scope);
++        // Identifier lookup does not document expand. Read the UUID through the bound project.
++        const lookup = row(
++          yield* request(config, "getIssue", `${workspacePath(config)}/work-items/${key}/`),
++        );
++        const id = str(lookup.id);
++        if (!ID.test(id) || lookup.sequence_id !== Number(parsed[2]))
++          return yield* fail("getIssue", "Unexpected Plane identifier.", "not-found");
++        const data = row(
++          yield* request(
++            config,
++            "getIssue",
++            `${workspacePath(config)}/projects/${project.id}/work-items/${id}/`,
++            EXPAND,
++          ),
++        );
++        if (data.id !== id)
++          return yield* fail("getIssue", "Unexpected Plane work item.", "not-found");
++        const item = summary(data, config, scope);
++        if (item === null || item.key !== key) {
++          return yield* fail(
++            "getIssue",
++            "Plane did not return the requested work item.",
++            "not-found",
++          );
++        }
++        return { data, item };
++      });
++    return {
++      kind: KIND,
++      standalone: TRACKER,
++      capabilities: CAPABILITIES,
++      parseIssueUrl: parseUrl,
++      probeCredential: (credential) =>
++        Effect.gen(function* () {
++          const config = yield* validated(credential);
++          const [profile, scopes] = yield* Effect.all([getProfile(config), projects(config)], {
++            concurrency: 2,
++          });
++          const user = actor(profile);
++          if (user === null || !str(profile.id))
++            return yield* fail("profile", "Plane did not return the signed-in account.");
++          return {
++            account: user.name || user.login,
++            workspace: config.origin + "/" + config.workspace,
++            scopes: scopes.map(({ key, name, id }) => ({
++              key:
++                linkScope(key, config.origin, config.workspace) + "@" + fingerprint(user.login, id),
++              name,
++            })),
++          };
++        }),
++      getViewer: () =>
++        Effect.gen(function* () {
++          const profile = actor(yield* getProfile(yield* connection));
++          if (profile === null)
++            return yield* fail("profile", "Plane did not return the signed-in account.");
++          return profile.login;
++        }),
++      listIssues: (input) =>
++        Effect.gen(function* () {
++          const config = yield* connection;
++          const scope = input.scope.split("@")[0] ?? "";
++          const project = yield* boundProject(config, input.scope);
++          const path = `${workspacePath(config)}/projects/${project.id}/work-items/`;
++          if (input.involvement === "mentioned")
++            return yield* fail("listIssues", "Plane v1 does not expose mentions here.");
++          const query = input.query?.trim().toLowerCase();
++          let cursor: string | null = input.cursor ?? null;
++          // v1 lacks project text/state filters. Preserve its cursor and bounded request count.
++          for (let i = 0; i < 4; i++) {
++            const data = yield* request(config, "listIssues", path, {
++              ...EXPAND,
++              per_page: String(Math.max(1, Math.min(100, input.limit))),
++              order_by: input.sort === "created" ? "-created_at" : "-updated_at",
++              ...(cursor === null ? {} : { cursor }),
++            });
++            const result = yield* asPage(data, "listIssues");
++            const items = result.rows.flatMap((value) => {
++              const item = summary(value, config, scope);
++              if (item === null) return [];
++              if (input.state !== "all" && item.state.category !== input.state) return [];
++              if (query && !`${item.displayKey} ${item.title}`.toLowerCase().includes(query))
++                return [];
++              if (
++                input.involvement === "assigned" &&
++                !item.assignees.some((a) => a.login === input.viewer)
++              )
++                return [];
++              if (input.involvement === "authored" && item.author?.login !== input.viewer)
++                return [];
++
++              if (
++                input.assignee &&
++                !item.assignees.some((a) => a.login === input.assignee || a.name === input.assignee)
++              )
++                return [];
++              if (input.labels?.some((label) => !item.labels.some((a) => a.name === label)))
++                return [];
++              return [item];
++            });
++            const next = result.next === cursor ? null : result.next;
++            if (items.length > 0 || next === null) return { items, nextCursor: next };
++            cursor = next;
++          }
++          return { items: [], nextCursor: cursor };
++        }),
++      getIssue: (input) =>
++        Effect.gen(function* () {
++          const { data, item } = yield* getOne(yield* connection, input);
++          return {
++            ...item,
++            body: str(data.description_stripped) || str(data.description),
++            viewer: null,
++            viewerPermissions: {
++              setState: false,
++              comment: false,
++              edit: false,
++              labels: false,
++              assignees: false,
++            },
++            states: [],
++            comments: [],
++            commentsCursor: null,
++            commentsUnavailable: true,
++            events: [],
++            linkedPullRequests: [],
++          };
++        }),
++      getIssueLink: (input) =>
++        Effect.gen(function* () {
++          const { item } = yield* getOne(yield* connection, input);
++          return { title: item.title, url: item.url, displayKey: item.displayKey };
++        }),
++      getComments: () => Effect.succeed({ comments: [], nextCursor: null }),
++    };
++  },
++);
+diff --git a/apps/web/src/components/issue/IssueDetailPanel.browser.test.tsx b/apps/web/src/components/issue/IssueDetailPanel.browser.test.tsx
+index 98b4f7bf..93a81bdc 100644
+--- a/apps/web/src/components/issue/IssueDetailPanel.browser.test.tsx
++++ b/apps/web/src/components/issue/IssueDetailPanel.browser.test.tsx
+@@ -84,6 +84,26 @@ vi.mock(import("~/state/issues"), async (original) => {
+   const Cause = await import("effect/Cause");
+   const actual = await original();
+   const detailAtom = Atom.make(AsyncResult.success(detail));
++  const planeAtom = Atom.make(
++    AsyncResult.success({
++      ...detail,
++      tracker: "plane",
++      host: "plane",
++      scope: "LAB@workspace@user",
++      key: "LAB-42",
++      displayKey: "LAB-42",
++      url: "https://plane.test/team/browse/LAB-42/",
++      writable: false,
++      body: "Plane fixture body",
++      viewerPermissions: {
++        edit: false,
++        comment: false,
++        setState: false,
++        labels: false,
++        assignees: false,
++      },
++    }),
++  );
+   const serviceDeskDetail = {
+     ...detail,
+     tracker: "jira",
+@@ -127,13 +147,15 @@ vi.mock(import("~/state/issues"), async (original) => {
+     issueEnvironment: {
+       ...actual.issueEnvironment,
+       detail: (({ input }: { input: { key: string } }) =>
+-        input.key === "SUP-12"
+-          ? serviceDeskAtom
+-          : input.key === "SUP-13"
+-            ? otherIssueAtom
+-            : input.key === "404"
+-              ? failedAtom
+-              : detailAtom) as never,
++        input.key === "LAB-42"
++          ? planeAtom
++          : input.key === "SUP-12"
++            ? serviceDeskAtom
++            : input.key === "SUP-13"
++              ? otherIssueAtom
++              : input.key === "404"
++                ? failedAtom
++                : detailAtom) as never,
+       candidates: (() => candidatesAtom) as never,
+       comment: { ...actual.issueEnvironment.comment, permissionAtom: () => allowed },
+     },
+@@ -275,3 +297,23 @@ describe("IssueDetailPanel", () => {
+       .toHaveAttribute("href", "https://github.com/owner/repo/issues/404#issuecomment-1");
+   });
+ });
++
++it("renders read-only Plane detail", async () => {
++  await using screen = await render(
++    <IssueDetailPanel
++      environmentId={EnvironmentId.make("fixture")}
++      reference={{
++        ...reference,
++        tracker: "plane" as never,
++        host: "plane",
++        scope: "LAB@workspace@user",
++        key: "LAB-42",
++      }}
++    />,
++  );
++  await expect.element(screen.getByText("Plane fixture body")).toBeInTheDocument();
++  await expect.element(screen.getByRole("button", { name: "Edit title" })).not.toBeInTheDocument();
++  await expect
++    .element(screen.getByRole("textbox", { name: "Add a comment" }))
++    .not.toBeInTheDocument();
++});
+diff --git a/apps/web/src/components/issue/IssueRow.tsx b/apps/web/src/components/issue/IssueRow.tsx
+index ba88eddf..747dae4d 100644
+--- a/apps/web/src/components/issue/IssueRow.tsx
++++ b/apps/web/src/components/issue/IssueRow.tsx
+@@ -110,7 +110,11 @@ function IssueRowImpl({
+                   <span className="sr-only">{tracker.providerName}</span>
+                 </span>
+               ) : null}
+-              {showScope ? <span className="truncate">{entry.scope}</span> : null}
++              {showScope ? (
++                <span className="truncate">
++                  {entry.tracker === "plane" ? entry.scope.split("@")[0] : entry.scope}
++                </span>
++              ) : null}
+               {environmentLabel ? <span className="truncate">{environmentLabel}</span> : null}
+               {entry.labels.length > 0 ? (
+                 <span className="hidden min-w-0 items-center gap-1 @xl/issue-row-meta:flex">
+diff --git a/apps/web/src/components/issue/IssuesPage.browser.test.tsx b/apps/web/src/components/issue/IssuesPage.browser.test.tsx
+index 2ca0bc9c..a043328f 100644
+--- a/apps/web/src/components/issue/IssuesPage.browser.test.tsx
++++ b/apps/web/src/components/issue/IssuesPage.browser.test.tsx
+@@ -238,3 +238,36 @@ describe("IssuesPage selection", () => {
+     expect(writeText).toHaveBeenCalledWith("https://github.com/owner/repo/issues/7");
+   });
+ });
++
++it("opens the selected Plane issue with its full binding", async () => {
++  using context = setup();
++  const result = issuePage("LAB-42", "Inspect backups", "next");
++  const tracker = IssueTrackerKind.make("plane");
++  const identity = { tracker, host: "plane", scope: "LAB@workspace@user" };
++  context.registry.set(answers, [
++    [
++      environmentId,
++      {
++        ...result,
++        trackers: [{ ...result.trackers[0]!, tracker, host: "plane" }],
++        entries: [
++          {
++            ...result.entries[0]!,
++            ...identity,
++            displayKey: "LAB-42",
++            url: "https://plane.test/team/browse/LAB-42/",
++          },
++        ],
++      },
++    ],
++  ]);
++  state.search = { who: "all", status: "open" };
++  await using screen = await render(
++    <RegistryContext value={context.registry}>
++      <IssuesPage />
++    </RegistryContext>,
++  );
++  await screen.getByRole("button", { name: /Inspect backups/ }).click();
++  expect(JSON.stringify(panelSurfaces())).toContain(identity.scope);
++  expect(JSON.stringify(panelSurfaces())).toContain("LAB-42");
++});
+diff --git a/apps/web/src/components/issue/issuePresentation.tsx b/apps/web/src/components/issue/issuePresentation.tsx
+index 50326153..69452b5b 100644
+--- a/apps/web/src/components/issue/issuePresentation.tsx
++++ b/apps/web/src/components/issue/issuePresentation.tsx
+@@ -14,6 +14,7 @@ export const IssueGlyph = { issue: CircleDotIcon } as const;
+ /** Name and mark per standalone tracker kind; one missing here falls back to its kind and a ticket. */
+ const STANDALONE_TRACKERS: Partial<Record<string, { providerName: string; Icon: Icon }>> = {
+   linear: { providerName: "Linear", Icon: LinearIcon },
++  plane: { providerName: "Plane", Icon: TicketIcon },
+   jira: { providerName: "Jira", Icon: JiraIcon },
+ };
+
+diff --git a/apps/web/src/components/settings/IssueTrackerSettings.tsx b/apps/web/src/components/settings/IssueTrackerSettings.tsx
+index 697dae90..49d2146d 100644
+--- a/apps/web/src/components/settings/IssueTrackerSettings.tsx
++++ b/apps/web/src/components/settings/IssueTrackerSettings.tsx
+@@ -11,7 +11,7 @@ import {
+ } from "@t3tools/client-runtime/state/issue-trackers";
+ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+ import { T, useGT, useMessages } from "gt-react";
+-import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
++import { TicketIcon, ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
+ import { useState, type ElementType } from "react";
+ import type {
+   EnvironmentId,
+@@ -42,6 +42,7 @@ type TrackerIcon = ElementType<{ className?: string }>;
+
+ /** Web art per tracker kind; the server supplies everything else about a tracker. */
+ const TRACKER_ICONS: Partial<Record<string, TrackerIcon>> = {
++  plane: TicketIcon,
+   jira: JiraIcon,
+   linear: LinearIcon,
+ };
+@@ -364,7 +365,11 @@ function ProjectBindings({
+     <>
+       <SettingsRow
+         title={gt`Projects`}
+-        description={gt`Pick one or more ${{ tracker: tracker.displayName }} ${{ scope: tracker.scopeNoun }}s for each project. Their issues list beside the repository's own, and agents file new issues in the first one unless asked for another.`}
++        description={
++          tracker.tracker === "plane"
++            ? gt`Pick Plane projects to view their issues here. Plane access is read-only.`
++            : gt`Pick one or more ${{ tracker: tracker.displayName }} ${{ scope: tracker.scopeNoun }}s for each project. Their issues list beside the repository's own, and agents file new issues in the first one unless asked for another.`
++        }
+       />
+       {projects.map((project) => {
+         // A project bound to another tracker or account keeps that binding; this picker shows it unbound.
+@@ -407,7 +412,8 @@ function ProjectBindings({
+                     >
+                       <span className="flex items-center gap-2">
+                         <CheckboxMark checked={value.includes(scope.key)} />
+-                        {scope.name} ({scope.key})
++                        {scope.name} (
++                        {tracker.tracker === "plane" ? scope.key.split("@")[0] : scope.key})
+                       </span>
+                     </SelectItem>
+                   ))}
+diff --git a/apps/web/src/components/settings/Plane.browser.test.tsx b/apps/web/src/components/settings/Plane.browser.test.tsx
+new file mode 100644
+index 00000000..af6898d3
+--- /dev/null
++++ b/apps/web/src/components/settings/Plane.browser.test.tsx
+@@ -0,0 +1,94 @@
++import { EnvironmentId } from "@t3tools/contracts";
++import { expect, it, vi } from "vite-plus/test";
++import { page, userEvent } from "vite-plus/test/browser";
++import { render } from "../../../test/render";
++import { IssueTrackerSettings } from "./IssueTrackerSettings";
++
++const fake = vi.hoisted(() => ({
++  connect: vi.fn(async () => ({ _tag: "Success" })),
++  bind: vi.fn(async () => ({ _tag: "Success" })),
++  tracker: {
++    tracker: "plane",
++    host: "plane",
++    displayName: "Plane",
++    scopeNoun: "project",
++    credential: {
++      label: "Personal API key",
++      fields: [
++        { key: "baseUrl", label: "Plane server origin" },
++        { key: "workspace", label: "Workspace slug" },
++      ],
++    },
++    connected: false,
++    account: null as string | null,
++    scopes: [] as { key: string; name: string }[],
++  },
++}));
++vi.mock(import("~/state/entities"), async (original) => ({
++  ...(await original()),
++  useProjects: (() => [{ id: "web", title: "Web", environmentId: "local" }]) as never,
++  useServerConfigs: () => new Map(),
++}));
++vi.mock(import("~/state/query"), async (original) => ({
++  ...(await original()),
++  useEnvironmentQuery: (() => ({
++    data: { trackers: [fake.tracker], bindings: {} },
++    error: null,
++    isPending: false,
++  })) as never,
++}));
++vi.mock(import("~/state/issueTrackers"), async () => {
++  const { Atom } = await import("effect/reactivity");
++  const allowed = Atom.make(true);
++  return {
++    issueTrackerEnvironment: {
++      connections: () => null,
++      connect: { permissionAtom: () => allowed },
++      bindProject: {},
++    } as never,
++  };
++});
++vi.mock(import("~/state/use-atom-command"), async (original) => ({
++  ...(await original()),
++  useAtomCommand: ((_command: unknown, options: { label: string }) =>
++    options?.label?.startsWith("bind") ? fake.bind : fake.connect) as never,
++}));
++it("submits the Plane credential fields and binds only the selected project", async () => {
++  const ui = () => <IssueTrackerSettings environmentId={EnvironmentId.make("local")} />;
++  await using screen = await render(ui());
++  await page.getByRole("button", { name: "Toggle Plane details" }).click();
++  await userEvent.fill(page.getByLabelText("Plane server origin"), "https://plane.test");
++  await userEvent.fill(page.getByLabelText("Workspace slug"), "team");
++  await userEvent.fill(page.getByLabelText("Personal API key"), "fixture");
++  await userEvent.keyboard("{Enter}");
++  await vi.waitFor(() =>
++    expect(fake.connect).toHaveBeenCalledWith(
++      expect.objectContaining({
++        input: expect.objectContaining({
++          tracker: "plane",
++          token: "fixture",
++          fields: { baseUrl: "https://plane.test", workspace: "team" },
++        }),
++      }),
++    ),
++  );
++  expect(fake.bind).not.toHaveBeenCalled();
++  Object.assign(fake.tracker, {
++    connected: true,
++    account: "Viewer",
++    scopes: [{ key: "LAB@workspace@user", name: "Lab" }],
++  });
++  await screen.rerender(ui());
++  await page.getByLabelText("Plane project for Web").click();
++  await page.getByRole("option", { name: /Lab \(LAB\)/ }).click();
++  await vi.waitFor(() =>
++    expect(fake.bind).toHaveBeenCalledWith(
++      expect.objectContaining({
++        input: expect.objectContaining({
++          projectId: "web",
++          binding: expect.objectContaining({ tracker: "plane", scope: "LAB@workspace@user" }),
++        }),
++      }),
++    ),
++  );
++});
