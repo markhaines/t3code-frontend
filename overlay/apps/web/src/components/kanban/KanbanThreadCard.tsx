@@ -19,6 +19,7 @@ import {
 } from "../../projectIconColors";
 import { Spinner } from "../ui/spinner";
 import { ThreadTagChip, toggleSidebarTagFilter, usePickedTagColors } from "../sidebar/ThreadTags";
+import { KanbanLiveStep } from "./KanbanLiveStep";
 import { KanbanTopicTile } from "./KanbanTopicTile";
 import { tk, useKanbanLang } from "./kanbanI18n";
 import type { KanbanCollection } from "./kanbanStorage";
@@ -109,7 +110,7 @@ export function KanbanThreadCard({
   // Amber means one thing on the board: this thread is waiting for you.
   const isWaiting = item.needsInput && !item.isError && !item.isWorking;
   // The status already says what a waiting thread needs.
-  const snippet = isWaiting ? null : extractCardSnippet(item);
+  const snippet = isWaiting || item.isWorking ? null : extractCardSnippet(item);
   const topicColor = groupIconColor(item.group?.icon);
   const nonDefaultBranch =
     item.thread.branch && item.thread.branch !== "main" && item.thread.branch !== "master"
@@ -263,9 +264,11 @@ export function KanbanThreadCard({
             </div>
           )}
 
-          {snippet || nonDefaultBranch ? (
+          {item.isWorking || snippet || nonDefaultBranch ? (
             <div className="mt-1 flex items-center gap-2 truncate text-2xs">
-              {snippet ? (
+              {item.isWorking ? (
+                <KanbanLiveStep thread={item.thread} workspaceRoot={item.workspaceRoot} />
+              ) : snippet ? (
                 <span
                   className={cn(
                     "truncate",

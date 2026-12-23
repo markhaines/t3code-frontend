@@ -1,5 +1,11 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { ThreadId } from "@t3tools/contracts";
+import {
+  type OrchestrationV2ProjectedTurnItem,
+  RunId,
+  ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
@@ -21,10 +27,13 @@ const threads = [
   thread("3", "Tidy the inbox", ["Misc"]),
 ];
 
-// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- the dialog only needs a list of threads
+const feed = vi.hoisted(() => ({ rows: [] as unknown[] }));
+
+// oxlint-disable-next-line t3code/no-mock-soup-in-tests -- the dialog and the live step only need plain data
 vi.mock(import("../../state/entities"), async (original) => ({
   ...(await original()),
   useQuietThreadShells: () => threads,
+  useThreadVisibleTurnItems: () => feed.rows as OrchestrationV2ProjectedTurnItem[],
 }));
 
 const noop = () => {};
@@ -186,6 +195,66 @@ it("keeps the project and age beside the status, and a rerun after an error show
   await expect.element(screen.getByText("· Project")).toBeVisible();
   await expect.element(screen.getByText("1h ago")).toBeVisible();
   expect(screen.getByText("Failed", { exact: true }).elements()).toHaveLength(1);
+});
+
+const now = DateTime.makeUnsafe("2026-01-01T00:00:00.000Z");
+const row = (position: number, fields: Record<string, unknown>) => {
+  const id = TurnItemId.make(`item-${position}`);
+  const threadId = ThreadId.make("1");
+  return {
+    position,
+    visibility: "local",
+    sourceThreadId: threadId,
+    sourceItemId: id,
+    item: {
+      id,
+      threadId,
+      runId: RunId.make("run"),
+      nodeId: null,
+      providerThreadId: null,
+      providerTurnId: null,
+      nativeItemRef: null,
+      parentItemId: null,
+      ordinal: position,
+      status: "running",
+      title: null,
+      startedAt: now,
+      completedAt: null,
+      updatedAt: now,
+      ...fields,
+    },
+  };
+};
+
+it("says what a running thread is doing: its step, then what it writes", async () => {
+  const prompt = row(0, {
+    type: "user_message",
+    messageId: "m0",
+    inputIntent: "turn_start",
+    text: "Fix the tests",
+    attachments: [],
+  });
+  const command = row(1, { type: "command_execution", input: "vitest run" });
+  const reply = row(2, {
+    type: "assistant_message",
+    messageId: "m2",
+    text: "All **tests** pass now",
+    streaming: true,
+  });
+  const card = <Card thread={threads[0]!} extra={{ isWorking: true, column: "running" }} />;
+
+  feed.rows = [];
+  await using screen = await render(card);
+  await expect.element(screen.getByText("Working", { exact: true })).toBeVisible();
+
+  feed.rows = [prompt, command];
+  await using second = await render(card);
+  await expect.element(second.getByText("Running vitest")).toBeVisible();
+
+  feed.rows = [prompt, command, reply];
+  await using third = await render(card);
+  await expect.element(third.getByText("All tests pass now")).toBeVisible();
+  feed.rows = [];
 });
 
 it("carries the old 48h switch over, and offers shorter limits", async () => {

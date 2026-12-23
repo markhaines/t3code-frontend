@@ -4,6 +4,14 @@ Version numbers are the T3 Code version followed by this frontend's own release 
 
 ## Unreleased
 
+### Added
+
+- Running cards say what the agent is doing now, such as **Running vitest** or **Editing search.ts**, or show what it is writing. The board loads the feed of each running thread for this while it is open.
+
+### Fixed
+
+- The README picture no longer shows the agent's last message on finished cards. T3 Code stopped sending that text to the board, so the real cards never had it.
+
 ## [v0.1.17-frontend.6](https://github.com/markhaines/t3code-frontend/releases/tag/v0.1.17-frontend.6) - 2026-12-23
 
 ### Changed

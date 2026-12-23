@@ -111,7 +111,7 @@ export function collectionStatusLabel(status: CollectionStatus): string {
   }
 }
 
-function cleanSnippetLine(raw: string): string {
+export function cleanSnippetLine(raw: string): string {
   const firstMeaningful =
     raw
       .split(/\r?\n/)
@@ -143,13 +143,6 @@ export function extractCardSnippet(item: EnrichedThread): CardSnippet | null {
   }
   if (item.thread.hasActionableProposedPlan) {
     return { text: "Plan ready, click to approve", tone: "primary" };
-  }
-  if (item.column === "confirm") {
-    const latest = item.thread.source?.latestVisibleMessage;
-    if (latest?.text) {
-      const cleaned = cleanSnippetLine(latest.text);
-      if (cleaned) return { text: cleaned, tone: "muted" };
-    }
   }
   if (item.thread.goal?.objective) {
     return { text: cleanSnippetLine(item.thread.goal.objective), tone: "muted" };

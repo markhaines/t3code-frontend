@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="./assets/hero-board-en.png" width="100%" alt="Kanban board with four columns: Todo, Running with live timers, Needs Review with two cards glowing amber, and Viewed. Each card has a coloured tile for its thread group" />
+  <img src="./assets/hero-board-en.png" width="100%" alt="Kanban board with four columns: Todo, Running with live timers and each agent's current step, Needs Review with two cards glowing amber, and Viewed. Each card has a coloured tile for its thread group" />
 </p>
 
 <p align="center"><sub>The board with example threads.</sub></p>
@@ -37,7 +37,7 @@ It is a fork of [fingerless-527/t3code-kanban](https://github.com/fingerless-527
 | Column | What Lands There |
 | --- | --- |
 | **Todo** | Tasks you have queued but not started |
-| **Running** | Active threads on this machine and any linked hosts, with a live timer |
+| **Running** | Active threads on this machine and any linked hosts, with a live timer and what the agent is doing now, such as "Running vitest" |
 | **Needs Review** | Finished runs, approvals, questions, plans and errors |
 | **Viewed / Settled** | Threads you have checked, pinned ones first, with the last 7 days of settled threads a click away |
 
