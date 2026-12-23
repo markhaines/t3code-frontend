@@ -81,6 +81,7 @@ import {
   type EnrichedThread,
   type ProjectSummaryEntry,
   SEVEN_DAYS_MS,
+  comparePinnedThenRunStart,
   hashColor,
   isAutomatedThread,
   isCompletedRunStatus,
@@ -392,7 +393,7 @@ export function KanbanPage() {
 
   const runningItems = filteredThreads
     .filter((t) => t.column === "running")
-    .sort(comparePinnedThenRecent);
+    .sort(comparePinnedThenRunStart);
   const confirmItems = filteredThreads
     .filter((t) => t.column === "confirm")
     .sort(comparePinnedThenRecent);

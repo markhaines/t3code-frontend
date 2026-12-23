@@ -4,6 +4,10 @@ Version numbers are the T3 Code version followed by this frontend's own release 
 
 ## Unreleased
 
+### Fixed
+
+- Cards in the Running column no longer swap places while agents work. The newest run is at the top, and pinned threads stay first.
+
 ## [v0.1.17-frontend.7](https://github.com/markhaines/t3code-frontend/releases/tag/v0.1.17-frontend.7) - 2026-12-23
 
 ### Added

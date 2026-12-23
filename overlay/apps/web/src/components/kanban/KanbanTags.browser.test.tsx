@@ -16,7 +16,7 @@ import { useSidebarTagFilter } from "../sidebar/ThreadTags";
 import { KanbanHeaderBar } from "./KanbanHeaderBar";
 import { KanbanThreadCard } from "./KanbanThreadCard";
 import { type KanbanPrefs, loadKanbanPrefs } from "./kanbanStorage";
-import type { EnrichedThread } from "./kanbanTypes";
+import { type EnrichedThread, comparePinnedThenRunStart } from "./kanbanTypes";
 
 const thread = (id: string, title: string, tags: readonly string[]) =>
   makeThreadFixture({ id: ThreadId.make(id), title, tags });
@@ -255,6 +255,25 @@ it("says what a running thread is doing: its step, then what it writes", async (
   await using third = await render(card);
   await expect.element(third.getByText("All tests pass now")).toBeVisible();
   feed.rows = [];
+});
+
+it("orders running cards by run start, whatever they did last", () => {
+  const running = (id: string, startedAt: string, updatedMs: number, pinnedAt: string | null) =>
+    ({
+      key: id,
+      updatedMs,
+      thread: { ...threads[0]!, pinnedAt, runtime: { activityStartedAt: startedAt } },
+    }) as EnrichedThread;
+  const items = [
+    running("old-but-busy", "2026-01-01T10:00:00.000Z", 9, null),
+    running("new", "2026-01-01T11:00:00.000Z", 1, null),
+    running("pinned", "2026-01-01T09:00:00.000Z", 0, "2026-01-01T09:00:00.000Z"),
+  ];
+  expect(items.toSorted(comparePinnedThenRunStart).map((item) => item.key)).toEqual([
+    "pinned",
+    "new",
+    "old-but-busy",
+  ]);
 });
 
 it("carries the old 48h switch over, and offers shorter limits", async () => {

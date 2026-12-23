@@ -1,5 +1,8 @@
 /* oxlint-disable t3code/no-untranslated-copy -- personal Chinese kanban fork */
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import {
+  type EnvironmentThreadShell,
+  resolveThreadWorkingStartedAt,
+} from "@t3tools/client-runtime/state/models";
 import type { EnvironmentId, ProjectId, ThreadGroup } from "@t3tools/contracts";
 
 import type { CollectionStatus } from "./kanbanStorage";
@@ -89,6 +92,17 @@ export function isAutomatedThread(thread: EnvironmentThreadShell): boolean {
   if (thread.workflowRun !== null) return true;
   if (thread.source?.createdBy === "agent") return true;
   return false;
+}
+
+/** Orders by run start, because a working thread's last activity changes every few seconds. */
+export function comparePinnedThenRunStart(a: EnrichedThread, b: EnrichedThread): number {
+  const startMs = ({ thread }: EnrichedThread) =>
+    Date.parse(resolveThreadWorkingStartedAt(thread) ?? thread.createdAt);
+  return (
+    Number(b.thread.pinnedAt !== null) - Number(a.thread.pinnedAt !== null) ||
+    startMs(b) - startMs(a) ||
+    a.key.localeCompare(b.key)
+  );
 }
 
 export function isCompletedRunStatus(thread: EnvironmentThreadShell): boolean {
