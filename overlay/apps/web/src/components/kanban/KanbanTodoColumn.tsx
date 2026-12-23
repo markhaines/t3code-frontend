@@ -117,10 +117,7 @@ export function KanbanTodoColumn({
               key={todo.id}
               draggable
               onDragStart={(e) => onDragStartTodo(e, todo)}
-              className={cn(
-                "group relative flex items-start gap-2.5 rounded-xl border border-border/65 bg-card px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-border hover:shadow-xs",
-                todo.priority === "high" && "border-l-2 border-l-destructive",
-              )}
+              className="group relative flex items-start gap-2.5 rounded-xl border border-border/65 bg-card px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all hover:border-border hover:shadow-xs"
             >
               <button
                 type="button"

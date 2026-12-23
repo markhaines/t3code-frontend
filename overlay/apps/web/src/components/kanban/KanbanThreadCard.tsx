@@ -47,8 +47,8 @@ function LiveElapsedBadge({ startedAtIso }: { readonly startedAtIso: string }) {
   return (
     <span
       className={cn(
-        "rounded-md px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums",
-        isLong ? "bg-warning/15 text-warning" : "bg-info/12 text-info",
+        "font-mono text-[10px] font-medium tabular-nums",
+        isLong ? "text-warning" : "text-info",
       )}
       aria-label={
         isLong
@@ -138,16 +138,7 @@ export function KanbanThreadCard({
         if (!isEditing) onOpen(item);
       }}
       className={cn(
-        "group relative cursor-pointer rounded-xl border bg-card px-3.5 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:border-border/90 hover:shadow-sm",
-        item.isError
-          ? "border-border/55 border-l-2 border-l-destructive"
-          : item.needsInput
-            ? "border-border/55 border-l-2 border-l-warning"
-            : item.isWorking
-              ? "border-border/55 border-l-2 border-l-info"
-              : hasGreenDoneCheck
-                ? "border-border/55 border-l-2 border-l-success"
-                : "border-border/55",
+        "group relative cursor-pointer rounded-xl border border-border/55 bg-card px-3.5 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:border-border/90 hover:shadow-sm",
         highlight &&
           cn(
             "isolate before:absolute before:inset-0 before:-z-10 before:rounded-xl",
@@ -338,25 +329,20 @@ export function KanbanThreadCard({
           <span className="shrink-0 opacity-60">· {item.shortHost}</span>
           <span className="shrink-0 opacity-60">· {formatAge(item.ageHours)}</span>
         </span>
-        <span className="flex shrink-0 items-center gap-1">
+        <span className="flex shrink-0 items-center gap-1.5">
           {item.isWorking && runStartedAt ? (
             <LiveElapsedBadge startedAtIso={runStartedAt} />
           ) : item.isError ? (
-            <span className="rounded-md bg-destructive/12 px-1.5 py-0.5 font-medium text-destructive">
-              {tk(lang, "中断", "Failed")}
-            </span>
+            <span className="font-medium text-destructive">{tk(lang, "中断", "Failed")}</span>
           ) : item.needsInput ? (
-            <span className="rounded-md bg-warning/12 px-1.5 py-0.5 font-medium text-warning">
-              {tk(lang, "待确认", "Input")}
-            </span>
+            <span className="font-medium text-warning">{tk(lang, "待确认", "Input")}</span>
           ) : hasGreenDoneCheck ? (
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-success/12 px-1.5 py-0.5 font-medium text-success">
-              <CircleCheckIcon className="size-2.5" />
+            <span className="font-medium text-success">
               {item.isUnseenDone ? tk(lang, "新完成", "Done") : tk(lang, "未查看", "Unread")}
             </span>
           ) : null}
           {item.openPrCount > 0 ? (
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-warning/12 px-1.5 py-0.5 font-medium text-warning">
+            <span className="inline-flex items-center gap-0.5">
               <PullRequestGlyph.pullRequest className="size-2.5" />
               {item.openPrCount}
             </span>
