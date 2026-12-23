@@ -4,6 +4,8 @@ Version numbers are the T3 Code version followed by this frontend's own release 
 
 ## Unreleased
 
+## [v0.1.17-frontend.7](https://github.com/markhaines/t3code-frontend/releases/tag/v0.1.17-frontend.7) - 2026-12-23
+
 ### Added
 
 - Running cards say what the agent is doing now, such as **Running vitest** or **Editing search.ts**, or show what it is writing. The board loads the feed of each running thread for this while it is open.
