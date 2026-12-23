@@ -1,6 +1,6 @@
 /* oxlint-disable t3code/no-untranslated-copy -- personal Chinese kanban fork */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, ThreadGroup } from "@t3tools/contracts";
 
 import type { CollectionStatus } from "./kanbanStorage";
 
@@ -27,6 +27,10 @@ export interface EnrichedThread {
   readonly workspaceRoot: string | null;
   readonly hostLabel: string;
   readonly shortHost: string;
+  /** False when the thread runs on another machine. */
+  readonly isPrimaryHost: boolean;
+  /** The thread's group, with the icon any of its members carries. */
+  readonly group: ThreadGroup | null;
   readonly isWorking: boolean;
   readonly isSettled: boolean;
   readonly isSnoozed: boolean;

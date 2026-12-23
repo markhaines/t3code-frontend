@@ -56,7 +56,6 @@ export function KanbanTodoColumn({
     >
       <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3 pb-2">
         <span className="flex min-w-0 items-center gap-2 text-xs font-semibold tracking-tight text-foreground">
-          <span className="size-2 shrink-0 rounded-full bg-muted-foreground/70" />
           <span className="truncate">{tk(lang, "待处理", "Todo")}</span>
           <span className="rounded-md bg-background/80 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-muted-foreground">
             {visibleTodos.length}

@@ -12,11 +12,12 @@ import {
   type EnvironmentId,
   type ModelSelection,
   type ProjectId,
+  type ThreadGroup,
 } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { CheckCheckIcon, CircleCheckIcon } from "lucide-react";
+import { CheckCheckIcon } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 
 import { isEditableFocused } from "~/lib/editableFocus";
@@ -31,7 +32,7 @@ import {
   resolveProjectDefaultProviderModelSelection,
 } from "../../providerInstances";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { useEnvironments } from "../../state/environments";
+import { useEnvironments, usePrimaryEnvironmentId } from "../../state/environments";
 import { useProjects, useVisibleThreadShells } from "../../state/entities";
 import { environmentServerConfigsAtom } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
@@ -166,6 +167,7 @@ export function KanbanPage() {
     });
   };
 
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
   const envLabelMap = new Map<EnvironmentId, string>();
   for (const env of environments) {
     envLabelMap.set(env.environmentId, env.label);
@@ -197,6 +199,12 @@ export function KanbanPage() {
     )?.key ||
     activeProjects[0]?.key ||
     "";
+
+  // As in the sidebar, a group's icon lives on its members and the first that has one wins.
+  const groupIcons = new Map<string, ThreadGroup["icon"]>();
+  for (const { group } of rawThreads) {
+    if (group?.icon && !groupIcons.has(group.id)) groupIcons.set(group.id, group.icon);
+  }
 
   const nowMs = Date.parse(nowIso);
   const enrichedThreads: EnrichedThread[] = [];
@@ -266,6 +274,8 @@ export function KanbanPage() {
       workspaceRoot: pEntry?.project.workspaceRoot ?? null,
       hostLabel,
       shortHost: shortenHost(hostLabel),
+      isPrimaryHost: thread.environmentId === primaryEnvironmentId,
+      group: thread.group ? { ...thread.group, icon: groupIcons.get(thread.group.id) } : null,
       isWorking,
       isSettled,
       isSnoozed,
@@ -1055,7 +1065,6 @@ export function KanbanPage() {
             >
               <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3 pb-2.5">
                 <span className="flex items-center gap-2 text-xs font-semibold tracking-tight text-foreground">
-                  <span className="size-2 animate-pulse rounded-full bg-info" />
                   {tk(lang, "正在处理", "Running")}
                   <span className="rounded-md bg-info/12 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-info">
                     {runningItems.length}
@@ -1089,7 +1098,6 @@ export function KanbanPage() {
             >
               <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3 pb-2.5">
                 <span className="flex items-center gap-2 text-xs font-semibold tracking-tight text-foreground">
-                  <CircleCheckIcon className="size-3.5 text-success" />
                   {tk(lang, "待我确认", "Needs Review")}
                   <span className="rounded-md bg-success/12 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-success">
                     {confirmItems.length}

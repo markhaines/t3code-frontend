@@ -2,7 +2,6 @@
 import { type DragEvent, useEffect, useState } from "react";
 import {
   CheckIcon,
-  CircleCheckIcon,
   GitBranchIcon,
   PencilIcon,
   PinIcon,
@@ -13,8 +12,14 @@ import {
 
 import { cn } from "~/lib/utils";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { projectIconTintClassName } from "../../projectIconColors";
+import {
+  groupIconColor,
+  projectIconColorClassName,
+  projectIconTintClassName,
+} from "../../projectIconColors";
+import { Spinner } from "../ui/spinner";
 import { ThreadTagChip, toggleSidebarTagFilter, usePickedTagColors } from "../sidebar/ThreadTags";
+import { KanbanTopicTile } from "./KanbanTopicTile";
 import { tk, useKanbanLang } from "./kanbanI18n";
 import type { KanbanCollection } from "./kanbanStorage";
 import { type EnrichedThread, extractCardSnippet, formatAge } from "./kanbanTypes";
@@ -29,8 +34,7 @@ function formatElapsedCompact(seconds: number): string {
   return `${secs}s`;
 }
 
-function LiveElapsedBadge({ startedAtIso }: { readonly startedAtIso: string }) {
-  const lang = useKanbanLang();
+function LiveElapsed({ startedAtIso }: { readonly startedAtIso: string }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- ticks live elapsed run duration once per second while card is actively running
@@ -42,27 +46,11 @@ function LiveElapsedBadge({ startedAtIso }: { readonly startedAtIso: string }) {
   const startMs = Date.parse(startedAtIso);
   if (!Number.isFinite(startMs)) return null;
   const elapsedSec = Math.max(0, Math.floor((nowMs - startMs) / 1000));
-  const isLong = elapsedSec >= 600;
 
   return (
-    <span
-      className={cn(
-        "font-mono text-[10px] font-medium tabular-nums",
-        isLong ? "text-warning" : "text-info",
-      )}
-      aria-label={
-        isLong
-          ? tk(lang, "已运行超过 10 分钟，建议点开确认是否卡住", "Running >10m, check if stalled")
-          : undefined
-      }
-    >
-      {isLong
-        ? tk(
-            lang,
-            `耗时 ${formatElapsedCompact(elapsedSec)}`,
-            `Slow ${formatElapsedCompact(elapsedSec)}`,
-          )
-        : formatElapsedCompact(elapsedSec)}
+    <span className="inline-flex items-center gap-1 text-info tabular-nums">
+      <Spinner size="xs" />
+      {formatElapsedCompact(elapsedSec)}
     </span>
   );
 }
@@ -118,7 +106,11 @@ export function KanbanThreadCard({
     !item.isError &&
     !item.needsInput &&
     (item.isUnseenDone || item.isNeverVisitedDone);
-  const snippet = extractCardSnippet(item);
+  // Amber means one thing on the board: this thread is waiting for you.
+  const isWaiting = item.needsInput && !item.isError;
+  // The status already says what a waiting thread needs.
+  const snippet = isWaiting ? null : extractCardSnippet(item);
+  const topicColor = groupIconColor(item.group?.icon);
   const nonDefaultBranch =
     item.thread.branch && item.thread.branch !== "main" && item.thread.branch !== "master"
       ? item.thread.branch
@@ -138,8 +130,12 @@ export function KanbanThreadCard({
         if (!isEditing) onOpen(item);
       }}
       className={cn(
-        "group relative cursor-pointer rounded-xl border border-border/55 bg-card px-3.5 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:border-border/90 hover:shadow-sm",
-        highlight &&
+        "group relative cursor-pointer rounded-xl border px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:shadow-sm",
+        isWaiting
+          ? "border-transparent bg-warning text-black"
+          : "border-border/55 bg-card hover:border-border/90",
+        !isWaiting &&
+          highlight &&
           cn(
             "isolate before:absolute before:inset-0 before:-z-10 before:rounded-xl",
             projectIconTintClassName(highlight),
@@ -237,125 +233,144 @@ export function KanbanThreadCard({
         </div>
       ) : null}
 
-      {isEditing ? (
-        <input
-          autoFocus
-          dir="auto"
-          aria-label="Edit thread name"
-          defaultValue={item.thread.title}
-          onClick={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onFocus={(e) => e.currentTarget.select()}
-          onBlur={(e) => onCommitRename(item, e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              onCommitRename(item, e.currentTarget.value);
-            } else if (e.key === "Escape") {
-              e.preventDefault();
-              e.stopPropagation();
-              onCancelRename();
-            }
-          }}
-          className="w-full rounded-md border border-primary/60 bg-background px-2 py-1 text-[13px] leading-snug font-medium text-foreground outline-none ring-1 ring-inset ring-primary/30"
-        />
-      ) : (
-        <div className="line-clamp-2 text-[13px] leading-snug font-medium text-card-foreground">
-          {item.isWorking ? (
-            <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-info align-middle" />
-          ) : hasGreenDoneCheck ? (
-            <CircleCheckIcon className="mr-1.5 inline-block size-3.5 align-[-2px] text-success" />
-          ) : null}
-          {item.thread.title || "(untitled)"}
-        </div>
-      )}
-
-      {snippet || nonDefaultBranch ? (
-        <div className="mt-1 flex items-center gap-2 truncate text-2xs">
-          {snippet ? (
-            <span
+      <div className="flex gap-2.5">
+        <KanbanTopicTile group={item.group} onAmber={isWaiting} />
+        <div className="min-w-0 flex-1">
+          {isEditing ? (
+            <input
+              autoFocus
+              dir="auto"
+              aria-label="Edit thread name"
+              defaultValue={item.thread.title}
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onFocus={(e) => e.currentTarget.select()}
+              onBlur={(e) => onCommitRename(item, e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  onCommitRename(item, e.currentTarget.value);
+                } else if (e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onCancelRename();
+                }
+              }}
+              className="w-full rounded-md border border-primary/60 bg-background px-2 py-1 text-[13px] leading-snug font-medium text-foreground outline-none ring-1 ring-inset ring-primary/30"
+            />
+          ) : (
+            <div
               className={cn(
-                "truncate",
-                snippet.tone === "error"
-                  ? "text-destructive/90"
-                  : snippet.tone === "warning"
-                    ? "text-warning"
-                    : snippet.tone === "primary"
-                      ? "text-primary/90"
-                      : "text-muted-foreground/80",
+                "line-clamp-2 text-[13px] leading-snug font-medium",
+                !isWaiting && "text-card-foreground",
               )}
             >
-              {snippet.text}
-            </span>
-          ) : null}
-          {nonDefaultBranch ? (
-            <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-2xs text-muted-foreground/75">
-              <GitBranchIcon className="size-2.5" />
-              {nonDefaultBranch}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
+              {item.thread.title || "(untitled)"}
+            </div>
+          )}
 
-      {linkedCols.length > 0 ? (
-        <div className="mt-1.5 flex flex-wrap gap-1">
-          {linkedCols.map((c) => (
-            <span
-              key={c.id}
-              className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-2xs text-muted-foreground"
-            >
-              <span className="size-1.5 rounded-full" style={{ backgroundColor: c.color }} />
-              {c.name}
-            </span>
-          ))}
-        </div>
-      ) : null}
+          {snippet || nonDefaultBranch ? (
+            <div className="mt-1 flex items-center gap-2 truncate text-2xs">
+              {snippet ? (
+                <span
+                  className={cn(
+                    "truncate",
+                    snippet.tone === "error"
+                      ? "text-destructive/90"
+                      : snippet.tone === "warning"
+                        ? "text-warning"
+                        : snippet.tone === "primary"
+                          ? "text-primary/90"
+                          : "text-muted-foreground/80",
+                  )}
+                >
+                  {snippet.text}
+                </span>
+              ) : null}
+              {nonDefaultBranch ? (
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-2xs opacity-75">
+                  <GitBranchIcon className="size-2.5" />
+                  {nonDefaultBranch}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
-      {item.thread.tags && item.thread.tags.length > 0 ? (
-        <div className="mt-1.5 flex flex-wrap gap-1">
-          {item.thread.tags.map((tag) => (
-            <ThreadTagChip key={tag} tag={tag} onClick={() => toggleSidebarTagFilter(tag)} />
-          ))}
-        </div>
-      ) : null}
+          {linkedCols.length > 0 ? (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {linkedCols.map((c) => (
+                <span
+                  key={c.id}
+                  className="inline-flex items-center gap-1 rounded-md bg-muted/70 px-1.5 py-0.5 text-2xs text-muted-foreground"
+                >
+                  <span className="size-1.5 rounded-full" style={{ backgroundColor: c.color }} />
+                  {c.name}
+                </span>
+              ))}
+            </div>
+          ) : null}
 
-      <div className="mt-2 flex items-center justify-between gap-2 text-2xs text-muted-foreground">
-        <span className="flex min-w-0 items-center gap-1.5 truncate">
-          <span
-            className="size-1.5 shrink-0 rounded-full"
-            style={{ backgroundColor: item.projectColor }}
-          />
-          <span className="truncate">{item.projectTitle}</span>
-          <span className="shrink-0 opacity-60">· {item.shortHost}</span>
-          <span className="shrink-0 opacity-60">· {formatAge(item.ageHours)}</span>
-        </span>
-        <span className="flex shrink-0 items-center gap-1.5">
-          {item.isWorking && runStartedAt ? (
-            <LiveElapsedBadge startedAtIso={runStartedAt} />
-          ) : item.isError ? (
-            <span className="font-medium text-destructive">{tk(lang, "中断", "Failed")}</span>
-          ) : item.needsInput ? (
-            <span className="font-medium text-warning">{tk(lang, "待确认", "Input")}</span>
-          ) : hasGreenDoneCheck ? (
-            <span className="font-medium text-success">
-              {item.isUnseenDone ? tk(lang, "新完成", "Done") : tk(lang, "未查看", "Unread")}
+          {item.thread.tags && item.thread.tags.length > 0 ? (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {item.thread.tags.map((tag) => (
+                <ThreadTagChip key={tag} tag={tag} onClick={() => toggleSidebarTagFilter(tag)} />
+              ))}
+            </div>
+          ) : null}
+
+          <div
+            className={cn(
+              "mt-1 flex items-center justify-between gap-2 text-2xs",
+              !isWaiting && "text-muted-foreground",
+            )}
+          >
+            <span className="flex min-w-0 items-center gap-1">
+              <span
+                className={cn(
+                  "truncate font-semibold",
+                  !isWaiting && topicColor && projectIconColorClassName(topicColor),
+                )}
+              >
+                {item.group?.name ?? item.projectTitle}
+              </span>
+              {item.isPrimaryHost ? null : <span className="shrink-0">· {item.shortHost}</span>}
             </span>
-          ) : null}
-          {item.openPrCount > 0 ? (
-            <span className="inline-flex items-center gap-0.5">
-              <PullRequestGlyph.pullRequest className="size-2.5" />
-              {item.openPrCount}
+            <span className="flex shrink-0 items-center gap-1.5">
+              {item.isError ? (
+                <span className="font-medium text-destructive">{tk(lang, "中断", "Failed")}</span>
+              ) : isWaiting ? (
+                <span className="font-semibold">
+                  {item.thread.hasPendingApprovals
+                    ? tk(lang, "待批准", "Approve")
+                    : item.thread.hasActionableProposedPlan && !item.thread.hasPendingUserInput
+                      ? tk(lang, "查看计划", "Review plan")
+                      : tk(lang, "待回答", "Answer")}
+                </span>
+              ) : item.isWorking && runStartedAt ? (
+                <LiveElapsed startedAtIso={runStartedAt} />
+              ) : hasGreenDoneCheck ? (
+                <span className="inline-flex items-center gap-1 font-medium text-success">
+                  <CheckIcon className="size-3" />
+                  {item.isUnseenDone ? tk(lang, "新完成", "Done") : tk(lang, "未查看", "Unread")}
+                </span>
+              ) : (
+                <span>{formatAge(item.ageHours)}</span>
+              )}
+              {item.openPrCount > 0 ? (
+                <span className="inline-flex items-center gap-0.5">
+                  <PullRequestGlyph.pullRequest className="size-2.5" />
+                  {item.openPrCount}
+                </span>
+              ) : null}
+              {item.thread.pinnedAt !== null ? <PinIcon className="size-2.5 opacity-80" /> : null}
+              {modelName ? (
+                <span className="hidden rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 xl:inline">
+                  {modelName.replace("gemini-4-", "g4-").replace("gpt-6.2-", "6.2-")}
+                </span>
+              ) : null}
             </span>
-          ) : null}
-          {item.thread.pinnedAt !== null ? (
-            <PinIcon className="size-2.5 text-muted-foreground/80" />
-          ) : null}
-          {modelName ? (
-            <span className="hidden rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 xl:inline">
-              {modelName.replace("gemini-4-", "g4-").replace("gpt-6.2-", "6.2-")}
-            </span>
-          ) : null}
-        </span>
+          </div>
+        </div>
       </div>
     </div>
   );

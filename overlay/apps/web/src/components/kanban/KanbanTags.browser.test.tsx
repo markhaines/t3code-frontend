@@ -29,7 +29,11 @@ vi.mock(import("../../state/entities"), async (original) => ({
 
 const noop = () => {};
 
-function Card(props: { thread: EnvironmentThreadShell; onOpen?: (item: EnrichedThread) => void }) {
+function Card(props: {
+  thread: EnvironmentThreadShell;
+  onOpen?: (item: EnrichedThread) => void;
+  extra?: Partial<EnrichedThread>;
+}) {
   const item: EnrichedThread = {
     workspaceRoot: null,
     hostLabel: "Local",
@@ -47,9 +51,12 @@ function Card(props: { thread: EnvironmentThreadShell; onOpen?: (item: EnrichedT
     projectTitle: "Project",
     projectColor: "#888",
     shortHost: "Local",
+    isPrimaryHost: true,
+    group: null,
     ageHours: 1,
     openPrCount: 0,
     column: "viewed",
+    ...props.extra,
   };
   return (
     <KanbanThreadCard
@@ -148,4 +155,22 @@ it("colors a tag everywhere from the tags dialog, whatever its capitals", async 
   await orange.click();
   await expect.element(orange).toHaveAttribute("aria-pressed", "false");
   await expect.element(chip).not.toHaveClass("text-orange-600");
+});
+
+it("names the group and says what a waiting thread needs", async () => {
+  const group = { id: "g1", name: "Homelab" };
+  await render(
+    <>
+      <Card
+        thread={{ ...threads[0]!, hasPendingUserInput: true }}
+        extra={{ group, needsInput: true, column: "confirm" }}
+      />
+      <Card thread={threads[1]!} extra={{ isPrimaryHost: false, shortHost: "Mini" }} />
+    </>,
+  );
+  await expect.element(page.getByText("Homelab")).toBeVisible();
+  await expect.element(page.getByText("Answer", { exact: true })).toBeVisible();
+  // Without a group the card falls back to its project, and names a machine that is not this one.
+  await expect.element(page.getByText("Project", { exact: true })).toBeVisible();
+  await expect.element(page.getByText("· Mini")).toBeVisible();
 });
