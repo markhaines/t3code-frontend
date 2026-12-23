@@ -4,6 +4,8 @@ Version numbers are the T3 Code version followed by this frontend's own release 
 
 ## Unreleased
 
+## [v0.1.17-frontend.6](https://github.com/markhaines/t3code-frontend/releases/tag/v0.1.17-frontend.6) - 2026-12-23
+
 ### Changed
 
 - The main picture in the README is the current board.

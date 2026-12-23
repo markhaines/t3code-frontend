@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO="markhaines/t3code-frontend"
-FALLBACK_TAG="v0.1.17-frontend.5"
+FALLBACK_TAG="v0.1.17-frontend.6"
 if [ -n "${1:-}" ]; then
   TAG="$1"
 else
