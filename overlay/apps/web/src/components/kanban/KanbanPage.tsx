@@ -1063,7 +1063,7 @@ export function KanbanPage() {
                 dragOverCol === "running" ? "border-info ring-1 ring-info" : "border-border/55",
               )}
             >
-              <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3 pb-2.5">
+              <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3">
                 <span className="flex items-center gap-2 text-xs font-semibold tracking-tight text-foreground">
                   {tk(lang, "正在处理", "Running")}
                   <span className="rounded-md bg-info/12 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-info">
@@ -1071,7 +1071,7 @@ export function KanbanPage() {
                   </span>
                 </span>
               </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pb-2.5">
+              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5">
                 {runningItems.map(renderThreadCard)}
                 {runningItems.length === 0 ? (
                   <div className="flex flex-1 items-center justify-center py-12 text-xs text-muted-foreground/70">
@@ -1096,7 +1096,7 @@ export function KanbanPage() {
                   : "border-border/55",
               )}
             >
-              <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3 pb-2.5">
+              <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3">
                 <span className="flex items-center gap-2 text-xs font-semibold tracking-tight text-foreground">
                   {tk(lang, "待我确认", "Needs Review")}
                   <span className="rounded-md bg-success/12 px-1.5 py-0.5 text-2xs font-medium tabular-nums text-success">
@@ -1119,7 +1119,7 @@ export function KanbanPage() {
                   </button>
                 ) : null}
               </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pb-2.5">
+              <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5">
                 {confirmItems.map(renderThreadCard)}
                 {confirmItems.length === 0 ? (
                   <div className="flex flex-1 items-center justify-center py-12 text-xs text-muted-foreground/70">
@@ -1145,7 +1145,7 @@ export function KanbanPage() {
                     : "border-border/55",
                 )}
               >
-                <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3 pb-2.5">
+                <div className="flex shrink-0 items-center justify-between gap-2 px-3.5 pt-3">
                   <div className="inline-flex items-center rounded-lg bg-background/70 p-0.5 text-2xs">
                     <button
                       type="button"
@@ -1188,7 +1188,7 @@ export function KanbanPage() {
                     </button>
                   ) : null}
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pb-2.5">
+                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2.5">
                   {col4Items.map(renderThreadCard)}
                   {col4Items.length === 0 ? (
                     <div className="flex flex-1 items-center justify-center py-12 text-xs text-muted-foreground/70">

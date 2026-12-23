@@ -44,7 +44,7 @@ It is a fork of [fingerless-527/t3code-kanban](https://github.com/fingerless-527
 
 - Click a card to open its thread in the main T3 Code view. Settle, pin or rename a thread from the card itself.
 - Close out a thread with the **Settle button** in its title bar. If you opened the thread from the board, settling takes you back there.
-- Each card carries a coloured tile with its **thread group's** icon. A card that fills solid amber is waiting for you.
+- Each card carries a coloured tile with its **thread group's** icon. A card with an amber glow is waiting for you.
 - Add tasks from the board with `N`. Each one can start in its own Git worktree.
 - **Tag threads** from the right-click menu, then click a tag to list only the threads that carry it. The same filter works in the sidebar and on the board. T3 Code's server stores the tags, so other machines running this frontend see them too.
 - Give each tag a colour, and its cards on the board are tinted to match. Right-click a thread, choose **Tags…**, then **Color**. Colours are saved per machine.

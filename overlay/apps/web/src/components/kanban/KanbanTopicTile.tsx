@@ -28,20 +28,16 @@ const TILE_CLASSES: Record<ProjectIconColor, string> = {
 };
 
 /** The thread's group as a colored tile. Gray when it has no group or the group has no color. */
-export function KanbanTopicTile(props: {
-  readonly group: ThreadGroup | null;
-  /** On the solid amber card, a white tile keeps the group's color readable. */
-  readonly onAmber: boolean;
-}) {
+export function KanbanTopicTile(props: { readonly group: ThreadGroup | null }) {
   const color = groupIconColor(props.group?.icon) ?? "gray";
   // The shared icon colors its inner element, so white has to reach past it.
-  const iconClassName = cn("size-4", !props.onAmber && "text-white **:text-white!");
+  const iconClassName = "size-4 text-white **:text-white!";
   return (
     <span
       aria-hidden="true"
       className={cn(
         "flex size-7.5 shrink-0 items-center justify-center rounded-lg",
-        props.onAmber ? "bg-white text-black" : TILE_CLASSES[color],
+        TILE_CLASSES[color],
       )}
     >
       {props.group ? (

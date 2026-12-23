@@ -130,12 +130,11 @@ export function KanbanThreadCard({
         if (!isEditing) onOpen(item);
       }}
       className={cn(
-        "group relative cursor-pointer rounded-xl border px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-all duration-150 hover:shadow-sm",
+        "group relative cursor-pointer rounded-xl border bg-card px-3 py-2.5 transition-all duration-150",
         isWaiting
-          ? "border-transparent bg-warning text-black"
-          : "border-border/55 bg-card hover:border-border/90",
-        !isWaiting &&
-          highlight &&
+          ? "border-warning/70 shadow-[0_0_12px_1px_--alpha(var(--color-warning)/35%)] hover:border-warning"
+          : "border-border/55 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-border/90 hover:shadow-sm",
+        highlight &&
           cn(
             "isolate before:absolute before:inset-0 before:-z-10 before:rounded-xl",
             projectIconTintClassName(highlight),
@@ -234,7 +233,7 @@ export function KanbanThreadCard({
       ) : null}
 
       <div className="flex gap-2.5">
-        <KanbanTopicTile group={item.group} onAmber={isWaiting} />
+        <KanbanTopicTile group={item.group} />
         <div className="min-w-0 flex-1">
           {isEditing ? (
             <input
@@ -259,12 +258,7 @@ export function KanbanThreadCard({
               className="w-full rounded-md border border-primary/60 bg-background px-2 py-1 text-[13px] leading-snug font-medium text-foreground outline-none ring-1 ring-inset ring-primary/30"
             />
           ) : (
-            <div
-              className={cn(
-                "line-clamp-2 text-[13px] leading-snug font-medium",
-                !isWaiting && "text-card-foreground",
-              )}
-            >
+            <div className="line-clamp-2 text-[13px] leading-snug font-medium text-card-foreground">
               {item.thread.title || "(untitled)"}
             </div>
           )}
@@ -318,17 +312,12 @@ export function KanbanThreadCard({
             </div>
           ) : null}
 
-          <div
-            className={cn(
-              "mt-1 flex items-center justify-between gap-2 text-2xs",
-              !isWaiting && "text-muted-foreground",
-            )}
-          >
+          <div className="mt-1 flex items-center justify-between gap-2 text-2xs text-muted-foreground">
             <span className="flex min-w-0 items-center gap-1">
               <span
                 className={cn(
                   "truncate font-semibold",
-                  !isWaiting && topicColor && projectIconColorClassName(topicColor),
+                  topicColor && projectIconColorClassName(topicColor),
                 )}
               >
                 {item.group?.name ?? item.projectTitle}
@@ -339,7 +328,7 @@ export function KanbanThreadCard({
               {item.isError ? (
                 <span className="font-medium text-destructive">{tk(lang, "中断", "Failed")}</span>
               ) : isWaiting ? (
-                <span className="font-semibold">
+                <span className="font-semibold text-warning-foreground">
                   {item.thread.hasPendingApprovals
                     ? tk(lang, "待批准", "Approve")
                     : item.thread.hasActionableProposedPlan && !item.thread.hasPendingUserInput
