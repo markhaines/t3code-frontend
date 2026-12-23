@@ -4,6 +4,8 @@ Version numbers are the T3 Code version followed by this frontend's own release 
 
 ## Unreleased
 
+## [v0.1.17-frontend.5](https://github.com/markhaines/t3code-frontend/releases/tag/v0.1.17-frontend.5) - 2026-12-23
+
 ### Added
 
 - Each card starts with a tile in its thread group's icon and colour. Set a group's icon in the T3 Code sidebar and the board uses the same one. A thread with no group gets a grey tile.
