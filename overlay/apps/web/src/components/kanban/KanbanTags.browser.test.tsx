@@ -175,6 +175,19 @@ it("names the group and says what a waiting thread needs", async () => {
   await expect.element(page.getByText("· Mini")).toBeVisible();
 });
 
+it("keeps the project and age beside the status, and a rerun after an error shows its timer", async () => {
+  const group = { id: "g1", name: "Homelab" };
+  await using screen = await render(
+    <>
+      <Card thread={threads[0]!} extra={{ group, isError: true, column: "confirm" }} />
+      <Card thread={threads[1]!} extra={{ isError: true, isWorking: true, column: "running" }} />
+    </>,
+  );
+  await expect.element(screen.getByText("· Project")).toBeVisible();
+  await expect.element(screen.getByText("1h ago")).toBeVisible();
+  expect(screen.getByText("Failed", { exact: true }).elements()).toHaveLength(1);
+});
+
 it("carries the old 48h switch over, and offers shorter limits", async () => {
   const key = "t3code:kanban:prefs:v2";
   localStorage.setItem(key, JSON.stringify({ hideStale48h: true }));

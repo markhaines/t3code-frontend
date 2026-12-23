@@ -4,6 +4,16 @@ Version numbers are the T3 Code version followed by this frontend's own release 
 
 ## Unreleased
 
+### Changed
+
+- The main picture in the README is the current board.
+
+### Fixed
+
+- Waiting, finished and failed cards show how long ago the thread was last active again. That went missing in the last release.
+- Cards show the project's name after the group's again when there is room.
+- A thread that is running again after an error shows its timer instead of **Failed**.
+
 ## [v0.1.17-frontend.5](https://github.com/markhaines/t3code-frontend/releases/tag/v0.1.17-frontend.5) - 2026-12-23
 
 ### Added

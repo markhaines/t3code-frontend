@@ -23,10 +23,10 @@
 </p>
 
 <p align="center">
-  <img src="./assets/hero-board-en.png" width="100%" alt="Kanban board with four columns: Todo, Running with live timers, Needs Review with a Mark all read button, and Viewed" />
+  <img src="./assets/hero-board-en.png" width="100%" alt="Kanban board with four columns: Todo, Running with live timers, Needs Review with two cards glowing amber, and Viewed. Each card has a coloured tile for its thread group" />
 </p>
 
-<p align="center"><sub>Illustrations from the original project. In this fork "Archived" reads "Settled", the update badge and the Open button are gone, and the cards look like the ones under <a href="#features">Features</a>.</sub></p>
+<p align="center"><sub>The board with example threads.</sub></p>
 
 ## What It Does
 

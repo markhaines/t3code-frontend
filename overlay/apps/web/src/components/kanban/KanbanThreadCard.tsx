@@ -107,7 +107,7 @@ export function KanbanThreadCard({
     !item.needsInput &&
     (item.isUnseenDone || item.isNeverVisitedDone);
   // Amber means one thing on the board: this thread is waiting for you.
-  const isWaiting = item.needsInput && !item.isError;
+  const isWaiting = item.needsInput && !item.isError && !item.isWorking;
   // The status already says what a waiting thread needs.
   const snippet = isWaiting ? null : extractCardSnippet(item);
   const topicColor = groupIconColor(item.group?.icon);
@@ -313,16 +313,23 @@ export function KanbanThreadCard({
           ) : null}
 
           <div className="mt-1 flex items-center justify-between gap-2 text-2xs text-muted-foreground">
-            <span className="flex min-w-0 items-center gap-1">
+            {/* One line high and wrapping: a name that does not fit is left out, not cut to "…". */}
+            <span className="flex h-[1lh] min-w-0 flex-1 flex-wrap items-center gap-x-1 overflow-hidden">
               <span
                 className={cn(
-                  "truncate font-semibold",
+                  "max-w-full shrink-0 truncate font-semibold",
                   topicColor && projectIconColorClassName(topicColor),
                 )}
               >
                 {item.group?.name ?? item.projectTitle}
               </span>
-              {item.isPrimaryHost ? null : <span className="shrink-0">· {item.shortHost}</span>}
+              {item.isPrimaryHost ||
+              (!item.group && item.projectTitle.includes(item.shortHost)) ? null : (
+                <span className="shrink-0">· {item.shortHost}</span>
+              )}
+              {item.group ? (
+                <span className="max-w-full shrink-0 truncate">· {item.projectTitle}</span>
+              ) : null}
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
               {/* First, so the space it holds until hover never pushes the status off the edge. */}
@@ -331,7 +338,9 @@ export function KanbanThreadCard({
                   {modelName.replace("gemini-4-", "g4-").replace("gpt-6.2-", "6.2-")}
                 </span>
               ) : null}
-              {item.isError ? (
+              {item.isWorking && runStartedAt ? (
+                <LiveElapsed startedAtIso={runStartedAt} />
+              ) : item.isError ? (
                 <span className="font-medium text-destructive">{tk(lang, "中断", "Failed")}</span>
               ) : isWaiting ? (
                 <span className="font-semibold text-warning-foreground">
@@ -341,16 +350,13 @@ export function KanbanThreadCard({
                       ? tk(lang, "查看计划", "Review plan")
                       : tk(lang, "待回答", "Answer")}
                 </span>
-              ) : item.isWorking && runStartedAt ? (
-                <LiveElapsed startedAtIso={runStartedAt} />
               ) : hasGreenDoneCheck ? (
                 <span className="inline-flex items-center gap-1 font-medium text-success">
                   <CheckIcon className="size-3" />
                   {item.isUnseenDone ? tk(lang, "新完成", "Done") : tk(lang, "未查看", "Unread")}
                 </span>
-              ) : (
-                <span>{formatAge(item.ageHours)}</span>
-              )}
+              ) : null}
+              {item.isWorking ? null : <span>{formatAge(item.ageHours)}</span>}
               {item.openPrCount > 0 ? (
                 <span className="inline-flex items-center gap-0.5">
                   <PullRequestGlyph.pullRequest className="size-2.5" />
