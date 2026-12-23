@@ -400,8 +400,8 @@ export function KanbanPage() {
     .filter(
       (t) =>
         t.column === "viewed" &&
-        (!prefs.hideStale48h ||
-          t.ageHours <= 48 ||
+        (prefs.activeWithinHours === null ||
+          t.ageHours <= prefs.activeWithinHours ||
           t.openPrCount > 0 ||
           t.thread.pinnedAt !== null),
     )

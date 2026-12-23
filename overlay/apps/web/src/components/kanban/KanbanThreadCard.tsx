@@ -325,6 +325,12 @@ export function KanbanThreadCard({
               {item.isPrimaryHost ? null : <span className="shrink-0">· {item.shortHost}</span>}
             </span>
             <span className="flex shrink-0 items-center gap-1.5">
+              {/* First, so the space it holds until hover never pushes the status off the edge. */}
+              {modelName ? (
+                <span className="hidden rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 xl:inline">
+                  {modelName.replace("gemini-4-", "g4-").replace("gpt-6.2-", "6.2-")}
+                </span>
+              ) : null}
               {item.isError ? (
                 <span className="font-medium text-destructive">{tk(lang, "中断", "Failed")}</span>
               ) : isWaiting ? (
@@ -352,11 +358,6 @@ export function KanbanThreadCard({
                 </span>
               ) : null}
               {item.thread.pinnedAt !== null ? <PinIcon className="size-2.5 opacity-80" /> : null}
-              {modelName ? (
-                <span className="hidden rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 xl:inline">
-                  {modelName.replace("gemini-4-", "g4-").replace("gpt-6.2-", "6.2-")}
-                </span>
-              ) : null}
             </span>
           </div>
         </div>

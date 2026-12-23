@@ -9,7 +9,7 @@ import { ThreadTagsDialogHost, openThreadTagsDialog } from "../ThreadTagsDialog"
 import { useSidebarTagFilter } from "../sidebar/ThreadTags";
 import { KanbanHeaderBar } from "./KanbanHeaderBar";
 import { KanbanThreadCard } from "./KanbanThreadCard";
-import { loadKanbanPrefs } from "./kanbanStorage";
+import { type KanbanPrefs, loadKanbanPrefs } from "./kanbanStorage";
 import type { EnrichedThread } from "./kanbanTypes";
 
 const thread = (id: string, title: string, tags: readonly string[]) =>
@@ -79,11 +79,11 @@ function Card(props: {
   );
 }
 
-function Header() {
+function Header(props: { updatePrefs?: (next: Partial<KanbanPrefs>) => void }) {
   return (
     <KanbanHeaderBar
       prefs={loadKanbanPrefs()}
-      updatePrefs={noop}
+      updatePrefs={props.updatePrefs ?? noop}
       search=""
       setSearch={noop}
       searchInputRef={{ current: null }}
@@ -173,4 +173,24 @@ it("names the group and says what a waiting thread needs", async () => {
   // Without a group the card falls back to its project, and names a machine that is not this one.
   await expect.element(page.getByText("Project", { exact: true })).toBeVisible();
   await expect.element(page.getByText("· Mini")).toBeVisible();
+});
+
+it("carries the old 48h switch over, and offers shorter limits", async () => {
+  const key = "t3code:kanban:prefs:v2";
+  localStorage.setItem(key, JSON.stringify({ hideStale48h: true }));
+  try {
+    const updatePrefs = vi.fn();
+    await using screen = await render(<Header updatePrefs={updatePrefs} />);
+    await expect
+      .element(screen.getByRole("button", { name: "48h" }))
+      .toHaveAttribute("aria-pressed", "true");
+    await screen.getByRole("button", { name: "1h", exact: true }).click();
+    expect(updatePrefs).toHaveBeenCalledWith({ activeWithinHours: 1 });
+
+    // Once a choice is saved, All stays All.
+    localStorage.setItem(key, JSON.stringify({ hideStale48h: true, activeWithinHours: null }));
+    expect(loadKanbanPrefs().activeWithinHours).toBeNull();
+  } finally {
+    localStorage.removeItem(key);
+  }
 });

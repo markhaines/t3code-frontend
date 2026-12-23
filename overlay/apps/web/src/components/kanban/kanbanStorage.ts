@@ -29,13 +29,16 @@ export interface KanbanCollection {
   readonly updatedAt: string;
 }
 
+export const ACTIVE_WITHIN_HOURS = [1, 12, 48] as const;
+
 export interface KanbanPrefs {
   readonly view: KanbanViewMode;
   readonly scope: KanbanScopeFilter;
   readonly envFilter: string;
   readonly projectFilter: string;
   readonly collectionFilter: string;
-  readonly hideStale48h: boolean;
+  /** Hides viewed threads idle for longer than this. Null shows all ages. */
+  readonly activeWithinHours: (typeof ACTIVE_WITHIN_HOURS)[number] | null;
   readonly notifyOnReview: boolean;
   readonly showTodoColumn: boolean;
   readonly todoCategory: TodoColumnFilter;
@@ -52,7 +55,7 @@ export const DEFAULT_PREFS: KanbanPrefs = {
   envFilter: "ALL",
   projectFilter: "ALL",
   collectionFilter: "ALL",
-  hideStale48h: false,
+  activeWithinHours: null,
   notifyOnReview: true,
   showTodoColumn: true,
   todoCategory: "all",
@@ -110,9 +113,15 @@ export function loadKanbanPrefs(): KanbanPrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
-    const parsed = JSON.parse(raw) as Partial<KanbanPrefs>;
+    const parsed = JSON.parse(raw) as Partial<KanbanPrefs> & { hideStale48h?: boolean };
     const todoCategory: TodoColumnFilter = parsed.todoCategory === "high" ? "high" : "all";
-    return { ...DEFAULT_PREFS, ...parsed, todoCategory };
+    // Before the 1h and 12h choices this was a single 48h switch.
+    const { hideStale48h, ...stored } = parsed;
+    const activeWithinHours =
+      stored.activeWithinHours === undefined && hideStale48h
+        ? 48
+        : (ACTIVE_WITHIN_HOURS.find((hours) => hours === stored.activeWithinHours) ?? null);
+    return { ...DEFAULT_PREFS, ...stored, todoCategory, activeWithinHours };
   } catch {
     return DEFAULT_PREFS;
   }

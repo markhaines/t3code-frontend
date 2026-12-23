@@ -22,11 +22,12 @@ import { useSidebarTagFilter, useTagColorClassName } from "../sidebar/ThreadTags
 import { Button } from "../ui/button";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { tk, useKanbanLang } from "./kanbanI18n";
-import type {
-  KanbanCollection,
-  KanbanPrefs,
-  KanbanScopeFilter,
-  KanbanViewMode,
+import {
+  ACTIVE_WITHIN_HOURS,
+  type KanbanCollection,
+  type KanbanPrefs,
+  type KanbanScopeFilter,
+  type KanbanViewMode,
 } from "./kanbanStorage";
 import { collectionStatusLabel, shortenHost } from "./kanbanTypes";
 import { KanbanUpdateBadge } from "./KanbanUpdateBadge";
@@ -370,20 +371,31 @@ export function KanbanHeaderBar({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => updatePrefs({ hideStale48h: !prefs.hideStale48h })}
-            className={cn(
-              "rounded-md px-2 py-1 text-2xs transition-colors",
-              prefs.hideStale48h
-                ? "bg-primary/10 font-medium text-primary"
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-            )}
+          <div
+            role="group"
+            aria-label={tk(lang, "活跃时间", "Active within")}
+            className="flex items-center gap-0.5"
           >
-            {prefs.hideStale48h
-              ? tk(lang, "仅看 48h 活跃", "Active 48h")
-              : tk(lang, "含沉睡", "All ages")}
-          </button>
+            <span aria-hidden="true" className="px-1 text-2xs text-muted-foreground">
+              {tk(lang, "活跃", "Active")}
+            </span>
+            {[null, ...ACTIVE_WITHIN_HOURS].map((hours) => (
+              <button
+                key={hours ?? "all"}
+                type="button"
+                aria-pressed={prefs.activeWithinHours === hours}
+                onClick={() => updatePrefs({ activeWithinHours: hours })}
+                className={cn(
+                  "rounded-md px-2 py-1 text-2xs transition-colors",
+                  prefs.activeWithinHours === hours
+                    ? "bg-primary/10 font-medium text-primary"
+                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                )}
+              >
+                {hours === null ? tk(lang, "全部", "All") : `${hours}h`}
+              </button>
+            ))}
+          </div>
 
           {prefs.view === "board" ? (
             <button
