@@ -218,10 +218,10 @@ index 6a0fad60..c67f65d9 100644
  const make = Effect.gen(function* () {
 diff --git a/apps/server/src/issue/PlaneIssueTracker.test.ts b/apps/server/src/issue/PlaneIssueTracker.test.ts
 new file mode 100644
-index 00000000..6ae9c838
+index 00000000..827105b8
 --- /dev/null
 +++ b/apps/server/src/issue/PlaneIssueTracker.test.ts
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,206 @@
 +import { IssueTrackerHost } from "@t3tools/source-control-core/server/IssueTrackerHost";
 +import * as Effect from "effect/Effect";
 +import * as Option from "effect/Option";
@@ -240,7 +240,8 @@ index 00000000..6ae9c838
 +  id: "e4135836-383f-477c-9c01-90ee83f3a038",
 +  sequence_id: 42,
 +  name: "Inspect backups",
-+  description_stripped: "Compare snapshot timestamps.",
++  description_html:
++    '<p>Compare &amp; check.</p><p>Next<br>line<img src="https://example.test/x"></p>',
 +  created_at: "2026-12-21T08:30:00Z",
 +  updated_at: "2026-12-22T09:30:00Z",
 +  state: { group: "completed", name: "Done" },
@@ -320,7 +321,7 @@ index 00000000..6ae9c838
 +      nextCursor: "20:1:0",
 +    });
 +    const detail = await Effect.runPromise(api.getIssue({ ...base, scope, key: "LAB-42" }));
-+    expect(detail.body).toBe("Compare snapshot timestamps.");
++    expect(detail.body).toBe("Compare & check.\nNext\nline");
 +    expect(Object.values(detail.viewerPermissions).every((allowed) => !allowed)).toBe(true);
 +    expect(api.create).toBeUndefined();
 +    const link = api.parseIssueUrl(new URL(detail.url));
@@ -429,10 +430,10 @@ index 00000000..6ae9c838
 +});
 diff --git a/apps/server/src/issue/PlaneIssueTracker.ts b/apps/server/src/issue/PlaneIssueTracker.ts
 new file mode 100644
-index 00000000..48b6af3c
+index 00000000..513d43eb
 --- /dev/null
 +++ b/apps/server/src/issue/PlaneIssueTracker.ts
-@@ -0,0 +1,473 @@
+@@ -0,0 +1,490 @@
 +import { createHash } from "node:crypto";
 +import { IssueTrackerKind, type IssueCapabilities, type IssueState } from "@t3tools/contracts";
 +import {
@@ -444,6 +445,20 @@ index 00000000..48b6af3c
 +import { IssueTrackerHost } from "@t3tools/source-control-core/server/IssueTrackerHost";
 +import * as Effect from "effect/Effect";
 +import * as Option from "effect/Option";
++
++import { decodeHtmlAttribute } from "../project/ProjectFaviconResolver.ts";
++
++// Self-hosted v1 can return only rich HTML. Present text without embedding remote media.
++function descriptionText(html: string): string {
++  const text = html
++    .replace(/<(?:br\b|\/(?:p|li|div|h[1-6]|tr|pre)\b)[^>]*>/gi, "\n")
++    .replace(/<[^>]*>/g, "");
++  return decodeHtmlAttribute(text, true)
++    .replace(/\u00a0/g, " ")
++    .replace(/\n{3,}/g, "\n\n")
++    .trim()
++    .replace(/([\\*_[\]<>!])/g, "\\$1");
++}
 +
 +const KIND = IssueTrackerKind.make("plane");
 +const CAPABILITIES: IssueCapabilities = {
@@ -880,7 +895,10 @@ index 00000000..48b6af3c
 +          const { data, item } = yield* getOne(yield* connection, input);
 +          return {
 +            ...item,
-+            body: str(data.description_stripped) || str(data.description),
++            body:
++              str(data.description_stripped) ||
++              str(data.description) ||
++              descriptionText(str(data.description_html)),
 +            viewer: null,
 +            viewerPermissions: {
 +              setState: false,
