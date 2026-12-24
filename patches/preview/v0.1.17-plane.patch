@@ -104,7 +104,7 @@ index e138a710..2a256391 100644
 +  }).pipe(Effect.provide(services), Effect.ensuring(Effect.sync(() => vi.unstubAllGlobals())));
 +});
 diff --git a/apps/server/src/issue/IssueService.ts b/apps/server/src/issue/IssueService.ts
-index 0c1194e4..c38f77ce 100644
+index 0c1194e4..d22fa58b 100644
 --- a/apps/server/src/issue/IssueService.ts
 +++ b/apps/server/src/issue/IssueService.ts
 @@ -382,7 +382,7 @@ const make = Effect.gen(function* () {
@@ -130,6 +130,15 @@ index 0c1194e4..c38f77ce 100644
          }),
        ),
      );
+@@ -572,7 +572,7 @@ const make = Effect.gen(function* () {
+             errors.push({
+               projectId: project.project.id,
+               projectTitle: forked
+-                ? `${project.project.title} (${project.scope})`
++                ? `${project.project.title} (${project.tracker === "plane" ? project.scope.split("@")[0] : project.scope})`
+                 : project.project.title,
+               message: trackerDetail(page.failure),
+             });
 @@ -667,7 +667,10 @@ const make = Effect.gen(function* () {
    const detail: IssueService["Service"]["detail"] = (input) =>
      requireProject(input).pipe(
@@ -218,10 +227,10 @@ index 6a0fad60..c67f65d9 100644
  const make = Effect.gen(function* () {
 diff --git a/apps/server/src/issue/PlaneIssueTracker.test.ts b/apps/server/src/issue/PlaneIssueTracker.test.ts
 new file mode 100644
-index 00000000..827105b8
+index 00000000..e263952d
 --- /dev/null
 +++ b/apps/server/src/issue/PlaneIssueTracker.test.ts
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,244 @@
 +import { IssueTrackerHost } from "@t3tools/source-control-core/server/IssueTrackerHost";
 +import * as Effect from "effect/Effect";
 +import * as Option from "effect/Option";
@@ -428,12 +437,50 @@ index 00000000..827105b8
 +    /bind/,
 +  );
 +});
++
++it("shares list discovery and pages across simultaneous reads and filters", async () => {
++  const fetcher = vi.fn(async (url: URL) =>
++    Response.json(
++      url.pathname.endsWith("/users/me/")
++        ? { id: "one" }
++        : { results: [url.pathname.endsWith("/projects/") ? project : issue] },
++    ),
++  );
++  vi.stubGlobal("fetch", fetcher);
++  const api = await tracker();
++  const scope = (await Effect.runPromise(api.probeCredential(credential))).scopes[0]!.key;
++  fetcher.mockClear();
++  const input = {
++    ...base,
++    scope,
++    state: "all",
++    involvement: "all",
++    sort: "updated",
++    limit: 20,
++  } as const;
++  await Promise.all(Array.from({ length: 10 }, () => Effect.runPromise(api.listIssues(input))));
++  expect(fetcher).toHaveBeenCalledTimes(3);
++  await Effect.runPromise(api.listIssues({ ...input, query: "backups" }));
++  expect(fetcher).toHaveBeenCalledTimes(3);
++  await Effect.runPromise(api.listIssues({ ...input, refresh: true }));
++  expect(fetcher).toHaveBeenCalledTimes(4);
++});
++it("honours a rate limit before making more requests", async () => {
++  const fetcher = vi.fn(
++    async () => new Response(null, { status: 429, headers: { "Retry-After": "30" } }),
++  );
++  vi.stubGlobal("fetch", fetcher);
++  const api = await tracker();
++  for (let i = 0; i < 2; i++)
++    await expect(Effect.runPromise(api.getViewer(base))).rejects.toThrow(/rate limit/);
++  expect(fetcher).toHaveBeenCalledTimes(1);
++});
 diff --git a/apps/server/src/issue/PlaneIssueTracker.ts b/apps/server/src/issue/PlaneIssueTracker.ts
 new file mode 100644
-index 00000000..513d43eb
+index 00000000..52ec1e90
 --- /dev/null
 +++ b/apps/server/src/issue/PlaneIssueTracker.ts
-@@ -0,0 +1,490 @@
+@@ -0,0 +1,522 @@
 +import { createHash } from "node:crypto";
 +import { IssueTrackerKind, type IssueCapabilities, type IssueState } from "@t3tools/contracts";
 +import {
@@ -634,6 +681,8 @@ index 00000000..513d43eb
 +  };
 +}
 +
++// Plane shares its quota across workspaces using the same API key.
++const pausedUntil = new Map<string, number>();
 +function request(
 +  config: Connection,
 +  operation: string,
@@ -645,6 +694,10 @@ index 00000000..513d43eb
 +      const url = new URL(path, config.origin);
 +      if (url.origin !== config.origin) throw fail(operation, "Invalid Plane endpoint.");
 +      url.search = new URLSearchParams(query).toString();
++      const account = fingerprint(config.origin, config.token);
++      if ((pausedUntil.get(account) ?? 0) > Date.now())
++        throw fail(operation, "Plane rate limit reached. Try again shortly.", "rate-limited");
++      pausedUntil.delete(account);
 +      const response = await fetch(url, {
 +        method: "GET",
 +        redirect: "error",
@@ -654,6 +707,13 @@ index 00000000..513d43eb
 +      if (!response.ok) {
 +        const status = response.status;
 +        await response.body?.cancel().catch(() => undefined);
++        if (status === 429) {
++          const reset = Number(response.headers.get("x-ratelimit-reset")) * 1000;
++          const retry = Number(response.headers.get("retry-after")) * 1000;
++          const delay = Math.min(300_000, Math.max(reset - Date.now() || 0, retry || 0) || 60_000);
++          pausedUntil.set(account, Date.now() + delay);
++          throw fail(operation, "Plane rate limit reached. Try again shortly.", "rate-limited");
++        }
 +        throw fail(
 +          operation,
 +          `Plane returned HTTP ${status}.`,
@@ -661,9 +721,7 @@ index 00000000..513d43eb
 +            ? "unauthenticated"
 +            : status === 404
 +              ? "not-found"
-+              : status === 429
-+                ? "rate-limited"
-+                : "failed",
++              : "failed",
 +        );
 +      }
 +      if (!response.headers.get("content-type")?.includes("application/json")) {
@@ -752,11 +810,27 @@ index 00000000..513d43eb
 +    );
 +    const getProfile = (config: Connection) =>
 +      request(config, "profile", "/api/v1/users/me/").pipe(Effect.map(row));
-+    const boundProject = (config: Connection, scope: string) =>
++    // Share only list reads. Probes and details always verify the live identity.
++    const listReads = new Map<string, Effect.Effect<unknown, IssueTrackerError>>();
++    function shared<A>(key: string, read: Effect.Effect<A, IssueTrackerError>) {
++      return Effect.gen(function* () {
++        const hit = listReads.get(key);
++        if (hit) return (yield* hit) as A;
++        const cached = yield* Effect.cachedWithTTL(read, (exit) =>
++          exit._tag === "Success" ? 60_000 : 0,
++        );
++        if (listReads.size >= 128) listReads.delete(listReads.keys().next().value!);
++        listReads.set(key, cached);
++        setTimeout(() => {
++          if (listReads.get(key) === cached) listReads.delete(key);
++        }, 65_000).unref();
++        return yield* cached;
++      });
++    }
++    const boundProject = (config: Connection, scope: string, listKey?: string) =>
 +      Effect.gen(function* () {
-+        const [profile, visible] = yield* Effect.all([getProfile(config), projects(config)], {
-+          concurrency: 2,
-+        });
++        const lookup = Effect.all([getProfile(config), projects(config)], { concurrency: 2 });
++        const [profile, visible] = yield* listKey ? shared(listKey, lookup) : lookup;
 +        const userId = str(profile.id);
 +        const match = visible.find(
 +          ({ key, id }) =>
@@ -846,7 +920,8 @@ index 00000000..513d43eb
 +        Effect.gen(function* () {
 +          const config = yield* connection;
 +          const scope = input.scope.split("@")[0] ?? "";
-+          const project = yield* boundProject(config, input.scope);
++          const listKey = fingerprint(config.origin, config.workspace, config.token);
++          const project = yield* boundProject(config, input.scope, listKey);
 +          const path = `${workspacePath(config)}/projects/${project.id}/work-items/`;
 +          if (input.involvement === "mentioned")
 +            return yield* fail("listIssues", "Plane v1 does not expose mentions here.");
@@ -854,12 +929,16 @@ index 00000000..513d43eb
 +          let cursor: string | null = input.cursor ?? null;
 +          // v1 lacks project text/state filters. Preserve its cursor and bounded request count.
 +          for (let i = 0; i < 4; i++) {
-+            const data = yield* request(config, "listIssues", path, {
++            const params = {
 +              ...EXPAND,
 +              per_page: String(Math.max(1, Math.min(100, input.limit))),
 +              order_by: input.sort === "created" ? "-created_at" : "-updated_at",
 +              ...(cursor === null ? {} : { cursor }),
-+            });
++            };
++            const read = request(config, "listIssues", path, params);
++            const key = fingerprint(listKey, input.scope, path, JSON.stringify(params));
++            if (input.refresh) listReads.delete(key);
++            const data = yield* shared(key, read);
 +            const result = yield* asPage(data, "listIssues");
 +            const items = result.rows.flatMap((value) => {
 +              const item = summary(value, config, scope);
