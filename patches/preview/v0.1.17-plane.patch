@@ -1198,3 +1198,16 @@ index 00000000..af6898d3
 +    ),
 +  );
 +});
+diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
+index d016f029..ff9badd0 100644
+--- a/apps/web/src/components/settings/settingsSearch.ts
++++ b/apps/web/src/components/settings/settingsSearch.ts
+@@ -1459,7 +1459,7 @@ const SETTINGS_SEARCH_ITEMS = [
+     title: msg("Issue trackers"),
+     to: "/settings/source-control",
+     scope: "environment-defaults",
+-    searchTerms: [msg("linear jira issues tracker team api key connect bind project")],
++    searchTerms: [msg("linear jira plane issues tracker team api key connect bind project")],
+   },
+   {
+     id: "source-control",

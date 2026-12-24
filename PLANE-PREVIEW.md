@@ -35,9 +35,17 @@ The [v1 list](https://developers.plane.so/api-reference/issue/list-issues) uses 
 
 The server integration test uses temporary secrets and SQLite with mocked HTTPS. Chromium tests exercise Settings, Issues selection and detail separately with mocked transport. They do not establish compatibility with a particular self-hosted Plane version. Mobile and packaged Electron are outside this preview.
 
-## MacBook Air launcher
+## MacBook Air desktop installation, 2026-12-24
 
-Installed 2026-12-24. Open `~/Applications/T3 Plane Preview.app` to start the isolated server and pair the default browser. Quit the app to stop it. Closing the browser tab leaves the server running. The standard T3 desktop app continues to use its own settings and data.
+The Air runs Plane directly in the regular T3 Code (Beta) app. Select the Air environment, open Settings and search for Plane. The Issue trackers section is below Source control providers. Connecting Plane and binding projects are separate actions. Other machines still run their own servers.
+
+The desktop package uses the compiled server modules from the build above. Run `node scripts/plane-macos/package-server.mjs ORIGINAL_ASAR SERVER_DIST NEW_ASAR` on the mini. It requires the exact v0.1.17 macOS archive, preserves its desktop code and native dependencies and prints the new Electron archive header hash. Stage a copy of the app, replace Contents/Resources/app.asar and set the matching ElectronAsarIntegrity hash in Contents/Info.plist. Sign the outer bundle locally with hardened runtime and the normal app security entitlements excluding vendor-only identity, associated domains and keychain groups. Verify with codesign before swapping. Deploy the matching web dist to the existing custom frontend directory. A frontend ZIP alone cannot add the tracker.
+
+The original signed app and frontend are in `~/Library/Application Support/T3 Local Builds/air-39525b3/` as `original.bundle` and `original-frontend`. To roll back, quit T3, move the modified app and frontend aside, and restore these to `~/Applications/T3 Code (Beta).app` and `~/.t3code-kanban/dist`. Keep `~/.t3` in place. A vendor update can replace the server. Local signing can prompt for Safe Storage access and affect passkeys.
+
+## Retired MacBook Air preview launcher
+
+Retired on 2026-12-24. The launcher was moved to `retired-preview.bundle` in the rollback directory and its separate state preserved. When installed, open `~/Applications/T3 Plane Preview.app` to start the isolated server and pair the default browser. Quit the app to stop it. Closing the browser tab leaves the server running. The standard T3 desktop app continues to use its own settings and data.
 
 The launcher source is in `scripts/plane-macos`. Compile `main.swift` with Swift on the target Mac as `Contents/MacOS/Preview`, copy Info.plist into Contents and ad hoc sign the bundle. It expects Homebrew Node and a private `~/Library/Application Support/T3 Plane Preview` folder containing:
 
