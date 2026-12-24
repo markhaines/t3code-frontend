@@ -34,3 +34,14 @@ Only GET requests go to the configured HTTPS origin. Fetch rejects redirects. Th
 The [v1 list](https://developers.plane.so/api-reference/issue/list-issues) uses cursor pagination and expanded relations. [Identifier lookup](https://developers.plane.so/api-reference/issue/get-issue-sequence-id) supplies a UUID for [expanded detail](https://developers.plane.so/api-reference/issue/get-issue-detail) inside the bound project. The [workspace search response](https://developers.plane.so/api-reference/issue/search-issues) contains sparse hits under `issues`. To preserve project boundaries and state filters the preview searches titles and keys locally on list pages, up to four pages per request. Continue loading for further matches. This costs additional API requests. No semantic or description search, mentions, comments, events or Plane writes. A missing expanded state falls back to completion time and an open/closed label.
 
 The server integration test uses temporary secrets and SQLite with mocked HTTPS. Chromium tests exercise Settings, Issues selection and detail separately with mocked transport. They do not establish compatibility with a particular self-hosted Plane version. Mobile and packaged Electron are outside this preview.
+
+## MacBook Air launcher
+
+Installed 2026-12-24. Open `~/Applications/T3 Plane Preview.app` to start the isolated server and pair the default browser. Quit the app to stop it. Closing the browser tab leaves the server running. The standard T3 desktop app continues to use its own settings and data.
+
+The launcher source is in `scripts/plane-macos`. Compile `main.swift` with Swift on the target Mac as `Contents/MacOS/Preview`, copy Info.plist into Contents and ad hoc sign the bundle. It expects Homebrew Node and a private `~/Library/Application Support/T3 Plane Preview` folder containing:
+
+- `39525b3/` with the server dist contents, the web dist contents under `client/`, and the matching v0.1.17 darwin-arm64 CLI runtime directories `node_modules/` and `resource-monitor/`.
+- Empty `workspace/` and `state/` directories on first installation. Preserve both on updates.
+
+The launcher passes the one-time local pairing URL to macOS in memory. The server listens only on 127.0.0.1 port 38591. No login item or background service is installed.
