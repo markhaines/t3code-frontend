@@ -1,7 +1,21 @@
+diff --git a/apps/web/src/components/chat/ThreadDetailsUsage.tsx b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
+index 510a3b98..3d70dd87 100644
+--- a/apps/web/src/components/chat/ThreadDetailsUsage.tsx
++++ b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
+@@ -76,7 +76,7 @@ export interface ThreadDetailsUsageInput {
+ 
+ export type UsageTone = "error" | "warning" | null;
+ 
+-function limitTone(left: number, ahead: boolean): UsageTone {
++export function limitTone(left: number, ahead: boolean): UsageTone {
+   if (left <= 10) return "error";
+   if (left <= 20 || ahead) return "warning";
+   return null;
 diff --git a/apps/web/src/components/sidebar/SidebarUsageRings.tsx b/apps/web/src/components/sidebar/SidebarUsageRings.tsx
+index 03ba998f..555b748e 100644
 --- a/apps/web/src/components/sidebar/SidebarUsageRings.tsx
 +++ b/apps/web/src/components/sidebar/SidebarUsageRings.tsx
-@@ -13,6 +13,7 @@
+@@ -13,6 +13,7 @@ import { memo, useEffect, useState } from "react";
  
  import { environmentPresentations } from "../../state/presentation";
  import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -9,17 +23,27 @@ diff --git a/apps/web/src/components/sidebar/SidebarUsageRings.tsx b/apps/web/sr
  import { ClaudeAI, OpenAI } from "../Icons";
  import { providerClients } from "../settings/providerDriverMeta";
  import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-@@ -141,11 +142,17 @@
- const TOP = halfPath(true);
+@@ -63,7 +64,9 @@ function summarize(pool: LimitPool, perAccount = false): UsageSummary | null {
+   const providerLabel = providerClients.get(pool.driver)?.label ?? String(pool.driver);
+   const account = pool.accounts[0];
+   const displayName = account?.displayName ?? providerLabel;
+-  const label = perAccount ? (account?.displayName ?? account?.email ?? providerLabel) : providerLabel;
++  const label = perAccount
++    ? (account?.displayName ?? account?.email ?? providerLabel)
++    : providerLabel;
+   return {
+     key: perAccount && account ? account.key : pool.driver,
+     driver: pool.driver,
+@@ -142,10 +145,16 @@ const TOP = halfPath(true);
  const BOTTOM = halfPath(false);
  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-+
+ 
 +/** Same thresholds as T3's own usage panel: amber at 20% left, red at 10%. Unknown stays neutral. */
 +function meterColor(remaining: number | null): string {
 +  if (remaining === null) return "currentColor";
 +  return `var(--${limitTone(remaining, false) ?? "success"})`;
 +}
- 
++
  /** One full meter, filling clockwise from 12 o'clock, for a single usage window. */
  function Full({ remaining }: { readonly remaining: number }) {
    const filled = (Math.max(0, Math.min(100, remaining)) / 100) * CIRCUMFERENCE;
@@ -28,7 +52,7 @@ diff --git a/apps/web/src/components/sidebar/SidebarUsageRings.tsx b/apps/web/sr
    return (
      <>
        <circle {...circle} strokeOpacity={0.25} strokeWidth={STROKE} />
-@@ -162,15 +169,16 @@
+@@ -162,15 +171,16 @@ function Full({ remaining }: { readonly remaining: number }) {
  }
  
  function Half({ d, remaining }: { readonly d: string; readonly remaining: number | null }) {
@@ -47,16 +71,3 @@ diff --git a/apps/web/src/components/sidebar/SidebarUsageRings.tsx b/apps/web/sr
            strokeWidth={STROKE}
            strokeDasharray={`${filled} ${HALF}`}
          />
-diff --git a/apps/web/src/components/chat/ThreadDetailsUsage.tsx b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
-index fba81238..f2a6a705 100644
---- a/apps/web/src/components/chat/ThreadDetailsUsage.tsx
-+++ b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
-@@ -76,7 +76,7 @@ export interface ThreadDetailsUsageInput {
- 
- export type UsageTone = "error" | "warning" | null;
- 
--function limitTone(left: number, ahead: boolean): UsageTone {
-+export function limitTone(left: number, ahead: boolean): UsageTone {
-   if (left <= 10) return "error";
-   if (left <= 20 || ahead) return "warning";
-   return null;

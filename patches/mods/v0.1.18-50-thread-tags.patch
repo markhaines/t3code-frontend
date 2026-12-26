@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index 00df0acc..23912f9a 100644
+index 51e10970..b7cdf89f 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
-@@ -273,6 +273,8 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
+@@ -278,6 +278,8 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
  import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
  import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
  import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
@@ -11,7 +11,7 @@ index 00df0acc..23912f9a 100644
  import {
    composerDraftHasUserContent,
    DraftId,
-@@ -1234,10 +1236,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1237,10 +1239,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
    const showThreadList = !isSearchingThreads && !showRecentSearches;
    const allThreads = useQuietThreadShells(isSearchingThreads);
@@ -30,7 +30,7 @@ index 00df0acc..23912f9a 100644
    const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
    const listedThreads =
      promotingDraftThreadKeys.length === 0
-@@ -1509,6 +1517,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1533,6 +1541,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    });
  
    const setThreadGroups = useSetThreadGroups();
@@ -38,7 +38,7 @@ index 00df0acc..23912f9a 100644
    const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
      useSidebarOutlines({
        sections: [
-@@ -3384,6 +3393,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3436,6 +3445,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                  ...(readEnvironmentThreadGroupsEnabled(thread.environmentId)
                    ? { grouped: !!thread.group }
                    : {}),
@@ -51,7 +51,7 @@ index 00df0acc..23912f9a 100644
                  branch: thread.branch ?? null,
                  isPinned,
                  isSettled,
-@@ -3443,6 +3458,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3495,6 +3510,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
            if (preset) attemptSnooze(threadRef, preset);
            return;
          }
@@ -63,7 +63,7 @@ index 00df0acc..23912f9a 100644
          switch (clicked.value) {
            case "group":
              openThreadGroupDialog({ kind: "add", threads: [thread] });
-@@ -3450,6 +3470,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3502,6 +3522,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
            case "ungroup":
              void setThreadGroups(ungrouped([thread]));
              return;
@@ -73,7 +73,7 @@ index 00df0acc..23912f9a 100644
            case "popout":
              if (wasPoppedOut) closeThreadPopout(threadRef);
              else popOutThread(threadRef, messages);
-@@ -3761,6 +3784,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3813,6 +3836,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
            >
              <SidebarThreadHeader
                hasProjects={projects.length > 0 || excludedIds.length > 0}
@@ -91,7 +91,7 @@ index 00df0acc..23912f9a 100644
 +              }
                projectScope={
                  <SidebarProjectScopeMenu
-                   environments={environments}
+                   triggerRef={projectScopeTriggerRef}
 diff --git a/apps/web/src/components/ThreadTagsDialog.tsx b/apps/web/src/components/ThreadTagsDialog.tsx
 new file mode 100644
 index 00000000..adc6b623
@@ -296,7 +296,7 @@ index 00000000..adc6b623
 +  );
 +}
 diff --git a/apps/web/src/components/settings/SidebarRowLayoutRow.tsx b/apps/web/src/components/settings/SidebarRowLayoutRow.tsx
-index 923cc3bd..fd789b54 100644
+index 520ccb43..f25b6c46 100644
 --- a/apps/web/src/components/settings/SidebarRowLayoutRow.tsx
 +++ b/apps/web/src/components/settings/SidebarRowLayoutRow.tsx
 @@ -21,6 +21,7 @@ import {
@@ -307,7 +307,7 @@ index 923cc3bd..fd789b54 100644
    TypeIcon,
  } from "lucide-react";
  import {
-@@ -857,6 +858,7 @@ const ITEM_ICONS: Record<Exclude<SidebarRowItemId, "spacer">, typeof TypeIcon> =
+@@ -858,6 +859,7 @@ const ITEM_ICONS: Record<Exclude<SidebarRowItemId, "spacer">, typeof TypeIcon> =
    subagents: BotIcon,
    pullRequest: PullRequestGlyph.pullRequest,
    issues: IssueGlyph.issue,
@@ -316,10 +316,10 @@ index 923cc3bd..fd789b54 100644
    time: ClockIcon,
  };
 diff --git a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
-index f1cd7bb2..5f3caad3 100644
+index abbb62cf..5c931bc2 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
-@@ -18,6 +18,8 @@ import { SidebarKanbanEntry } from "../kanban/SidebarKanbanEntry";
+@@ -24,6 +24,8 @@ import {
  export interface SidebarThreadHeaderProps {
    hasProjects: boolean;
    projectScope: ReactNode;
@@ -328,7 +328,7 @@ index f1cd7bb2..5f3caad3 100644
    onNewThread: (event: ReactMouseEvent) => void;
    newThreadDisabled: boolean;
    newThreadShortcutLabel: string | null | undefined;
-@@ -37,6 +39,7 @@ export interface SidebarThreadHeaderProps {
+@@ -43,6 +45,7 @@ export interface SidebarThreadHeaderProps {
  export function SidebarThreadHeader({
    hasProjects,
    projectScope,
@@ -336,7 +336,7 @@ index f1cd7bb2..5f3caad3 100644
    onNewThread,
    newThreadDisabled,
    newThreadShortcutLabel,
-@@ -105,6 +108,7 @@ export function SidebarThreadHeader({
+@@ -95,6 +98,7 @@ export function SidebarThreadHeader({
            ) : null}
          </div>
          <div className="flex shrink-0 items-center">
@@ -345,18 +345,18 @@ index f1cd7bb2..5f3caad3 100644
            <SidebarHeaderIconButton
              label={gt`New thread`}
 diff --git a/apps/web/src/components/sidebar/SidebarThreadRow.tsx b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-index ed3a4eb7..72689404 100644
+index c0100eff..3bd657d3 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadRow.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadRow.tsx
-@@ -172,6 +172,7 @@ import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
- import { observeVisibleAnimation } from "~/lib/visibleAnimation";
+@@ -172,6 +172,7 @@ import { useOwnerWindow } from "~/lib/ownerWindow";
+ import { visibleClock } from "~/lib/visibleClock";
  import { useThreadHasUnsentDraft } from "../../composerDraftStore";
  import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 +import { ThreadTagChip, toggleSidebarTagFilter } from "./ThreadTags";
  
  // The fields thread rows show. Provider status pushes refresh `checkedAt`,
  // status and auth on every provider; leaving those out keeps each
-@@ -1703,6 +1704,19 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
+@@ -1707,6 +1708,19 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
          return prBadge;
        case "issues":
          return issueBadge;
@@ -378,11 +378,11 @@ index ed3a4eb7..72689404 100644
            <span aria-hidden className="pointer-events-none inline-flex shrink-0 items-center gap-1">
 diff --git a/apps/web/src/components/sidebar/ThreadTags.tsx b/apps/web/src/components/sidebar/ThreadTags.tsx
 new file mode 100644
-index 00000000..ffff19ac
+index 00000000..8c2bd331
 --- /dev/null
 +++ b/apps/web/src/components/sidebar/ThreadTags.tsx
 @@ -0,0 +1,125 @@
-+import type { ProjectIconColor } from "@t3tools/contracts";
++import type { ProjectIconColor } from "@t3tools/contracts/project";
 +import { useGT } from "gt-react";
 +import { XIcon } from "lucide-react";
 +import { create } from "zustand";
@@ -508,10 +508,10 @@ index 00000000..ffff19ac
 +  );
 +}
 diff --git a/apps/web/src/components/threadActionMenu.logic.ts b/apps/web/src/components/threadActionMenu.logic.ts
-index 67aee61e..0eb172e9 100644
+index 3a8301a9..5dcb9dc0 100644
 --- a/apps/web/src/components/threadActionMenu.logic.ts
 +++ b/apps/web/src/components/threadActionMenu.logic.ts
-@@ -23,6 +23,7 @@ export type ThreadActionMenuId =
+@@ -25,6 +25,7 @@ export type ThreadActionMenuId =
    | GroupMenuId
    | "rename"
    | "regenerate-title"
@@ -519,7 +519,7 @@ index 67aee61e..0eb172e9 100644
    | "mark-unread"
    | "organize"
    | "hand-off"
-@@ -39,6 +40,8 @@ export type ThreadActionMenuId =
+@@ -41,6 +42,8 @@ export type ThreadActionMenuId =
  
  /** `group` opens the dialog. `group:<id>` joins that group. `groups` is the submenu itself. */
  export type GroupMenuId = "groups" | "group" | `group:${string}` | "ungroup";
@@ -528,7 +528,7 @@ index 67aee61e..0eb172e9 100644
  
  export type DraftActionMenuId =
    | "copy"
-@@ -112,6 +115,11 @@ export interface ThreadActionMenuState {
+@@ -114,6 +117,11 @@ export interface ThreadActionMenuState {
    /** False where no inline title editor is rendered, such as sidebar search results. */
    readonly canRename?: boolean;
    readonly grouped?: boolean;
@@ -540,7 +540,7 @@ index 67aee61e..0eb172e9 100644
    /** The groups this thread can join. */
    readonly groups?: ReadonlyArray<ThreadGroup>;
    readonly branch: string | null;
-@@ -165,6 +173,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
+@@ -167,6 +175,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
    return ![
      "find",
      "organize",
@@ -548,7 +548,7 @@ index 67aee61e..0eb172e9 100644
      "hand-off",
      "popout",
      "new-thread-on-branch",
-@@ -251,6 +260,28 @@ export function buildGroupMenuItems(
+@@ -253,6 +262,28 @@ export function buildGroupMenuItems(
    ];
  }
  
@@ -577,7 +577,7 @@ index 67aee61e..0eb172e9 100644
  /** Thread actions whose keyboard shortcut runs the same action on the open thread. */
  export const THREAD_ACTION_SHORTCUTS: Partial<Record<ThreadActionMenuId, KeybindingCommand>> = {
    popout: "thread.popout",
-@@ -488,6 +519,7 @@ export function buildSidebarThreadMenuItems(
+@@ -490,6 +521,7 @@ export function buildSidebarThreadMenuItems(
          },
          organize,
        ),
@@ -585,7 +585,7 @@ index 67aee61e..0eb172e9 100644
      ],
      [
        ...(state.canPopout
-@@ -603,6 +635,7 @@ export function buildThreadActionMenuItems(
+@@ -605,6 +637,7 @@ export function buildThreadActionMenuItems(
      ...(state.grouped !== undefined
        ? buildGroupMenuItems({ grouped: state.grouped, groups: state.groups ?? [] }, resolve)
        : []),
@@ -594,15 +594,15 @@ index 67aee61e..0eb172e9 100644
        id: "rename",
        label: resolve(msg("Rename thread")),
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 34964e2e..918aa68a 100644
+index 7ad901c9..2c530d7c 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -23842,5 +23842,15 @@
-   "db7510b9fd01d062": "Überschreibungen",
-   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
-   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
--  "d474542c17ada902": "Überschreibung hinzufügen"
-+  "d474542c17ada902": "Überschreibung hinzufügen",
+@@ -13393,5 +13393,15 @@
+   "bb1270b2126e33f3": ["Auf ", ["count"], " Umgebungen"],
+   "7411bdeb7cecff5d": ["Alle anderen Clients auf ", ["environment"], " abmelden?"],
+   "a3ba97233cdeb61c": ["Alle anderen Clients auf ", ["count"], " Umgebungen abmelden?"],
+-  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."]
++  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."],
 +  "a9c744b211a180ea": "Tags",
 +  "e9adc06e012740ed": "Das Tag konnte nicht gespeichert werden",
 +  "3532f9d742578b92": "Tag-Name",
@@ -615,15 +615,15 @@ index 34964e2e..918aa68a 100644
 +  "a04a0393e5cd872c": "Neues Tag…"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index a89059b1..27f54ab6 100644
+index d25251dd..5b639d0f 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -23463,5 +23463,15 @@
-   "db7510b9fd01d062": "Overrides",
-   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
-   "1c62629150f90c20": "All of this owner's repositories",
--  "d474542c17ada902": "Add override"
-+  "d474542c17ada902": "Add override",
+@@ -12605,5 +12605,15 @@
+   "bb1270b2126e33f3": ["On ", ["count"], " environments"],
+   "7411bdeb7cecff5d": ["Sign out all other clients on ", ["environment"], "?"],
+   "a3ba97233cdeb61c": ["Sign out all other clients on ", ["count"], " environments?"],
+-  "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."]
++  "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."],
 +  "a9c744b211a180ea": "Tags",
 +  "e9adc06e012740ed": "The tag could not be saved",
 +  "3532f9d742578b92": "Tag name",
@@ -636,15 +636,15 @@ index a89059b1..27f54ab6 100644
 +  "a04a0393e5cd872c": "New tag…"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index f922f792..e374b53a 100644
+index 7ba40884..2acb6c8e 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -23771,5 +23771,15 @@
-   "db7510b9fd01d062": "Anulaciones",
-   "4b0d04596075e4c8": "Todos los repositorios usan la cuenta predeterminada. Añade una anulación para usar otro inicio de sesión en un propietario o repositorio.",
-   "1c62629150f90c20": "Todos los repositorios de este propietario",
--  "d474542c17ada902": "Añadir anulación"
-+  "d474542c17ada902": "Añadir anulación",
+@@ -13139,5 +13139,15 @@
+   "bb1270b2126e33f3": ["En ", ["count"], " entornos"],
+   "7411bdeb7cecff5d": ["¿Cerrar la sesión de los demás clientes en ", ["environment"], "?"],
+   "a3ba97233cdeb61c": ["¿Cerrar la sesión de los demás clientes en ", ["count"], " entornos?"],
+-  "5effc6199cade99e": ["Los vínculos de otros equipos dejan de funcionar: ", ["machines"], "."]
++  "5effc6199cade99e": ["Los vínculos de otros equipos dejan de funcionar: ", ["machines"], "."],
 +  "a9c744b211a180ea": "Etiquetas",
 +  "e9adc06e012740ed": "No se pudo guardar la etiqueta",
 +  "3532f9d742578b92": "Nombre de la etiqueta",
@@ -657,15 +657,15 @@ index f922f792..e374b53a 100644
 +  "a04a0393e5cd872c": "Nueva etiqueta…"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index c5b41e43..2468a700 100644
+index 5f2136e8..716c328d 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -23879,5 +23879,15 @@
-   "db7510b9fd01d062": "Remplacements",
-   "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
-   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
--  "d474542c17ada902": "Ajouter un remplacement"
-+  "d474542c17ada902": "Ajouter un remplacement",
+@@ -13198,5 +13198,15 @@
+   "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
+   "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
+   "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
+-  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."]
++  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."],
 +  "a9c744b211a180ea": "Étiquettes",
 +  "e9adc06e012740ed": "Impossible d'enregistrer l'étiquette",
 +  "3532f9d742578b92": "Nom de l'étiquette",
@@ -678,15 +678,15 @@ index c5b41e43..2468a700 100644
 +  "a04a0393e5cd872c": "Nouvelle étiquette…"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index d9cad947..3fda7733 100644
+index 47ddfa97..0649c098 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -22697,5 +22697,15 @@
-   "db7510b9fd01d062": "上書き",
-   "4b0d04596075e4c8": "すべてのリポジトリでデフォルトのアカウントを使用します。オーナーやリポジトリごとに別のログインを使うには、上書きを追加してください。",
-   "1c62629150f90c20": "このオーナーのすべてのリポジトリ",
--  "d474542c17ada902": "上書きを追加"
-+  "d474542c17ada902": "上書きを追加",
+@@ -13221,5 +13221,15 @@
+   "bb1270b2126e33f3": [["count"], " 個の環境"],
+   "7411bdeb7cecff5d": [["environment"], " の他のクライアントをすべてサインアウトしますか？"],
+   "a3ba97233cdeb61c": [["count"], " 個の環境で他のクライアントをすべてサインアウトしますか？"],
+-  "5effc6199cade99e": ["他のマシンからのリンクは使えなくなります：", ["machines"], "。"]
++  "5effc6199cade99e": ["他のマシンからのリンクは使えなくなります：", ["machines"], "。"],
 +  "a9c744b211a180ea": "タグ",
 +  "e9adc06e012740ed": "タグを保存できませんでした",
 +  "3532f9d742578b92": "タグ名",
@@ -699,15 +699,15 @@ index d9cad947..3fda7733 100644
 +  "a04a0393e5cd872c": "新しいタグ…"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index e262f888..68d932f9 100644
+index 99f70945..5b666a7e 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -22516,5 +22516,15 @@
-   "db7510b9fd01d062": "재정의",
-   "4b0d04596075e4c8": "모든 저장소가 기본 계정을 사용합니다. 소유자나 저장소별로 다른 로그인을 사용하려면 재정의를 추가하세요.",
-   "1c62629150f90c20": "이 소유자의 모든 저장소",
--  "d474542c17ada902": "재정의 추가"
-+  "d474542c17ada902": "재정의 추가",
+@@ -12379,5 +12379,15 @@
+   "bb1270b2126e33f3": ["환경 ", ["count"], "개에서"],
+   "7411bdeb7cecff5d": [["environment"], "에서 다른 클라이언트를 모두 로그아웃할까요?"],
+   "a3ba97233cdeb61c": ["환경 ", ["count"], "개에서 다른 클라이언트를 모두 로그아웃할까요?"],
+-  "5effc6199cade99e": ["다른 컴퓨터에서의 연결이 작동하지 않게 됩니다: ", ["machines"], "."]
++  "5effc6199cade99e": ["다른 컴퓨터에서의 연결이 작동하지 않게 됩니다: ", ["machines"], "."],
 +  "a9c744b211a180ea": "태그",
 +  "e9adc06e012740ed": "태그를 저장할 수 없습니다",
 +  "3532f9d742578b92": "태그 이름",
@@ -720,15 +720,15 @@ index e262f888..68d932f9 100644
 +  "a04a0393e5cd872c": "새 태그…"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index b73e59f5..641ca34a 100644
+index 80931a66..c8124eaf 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -25474,5 +25474,15 @@
-   "db7510b9fd01d062": "Nadpisania",
-   "4b0d04596075e4c8": "Każde repozytorium używa konta domyślnego. Dodaj nadpisanie, aby użyć innego loginu dla właściciela lub repozytorium.",
-   "1c62629150f90c20": "Wszystkie repozytoria tego właściciela",
--  "d474542c17ada902": "Dodaj nadpisanie"
-+  "d474542c17ada902": "Dodaj nadpisanie",
+@@ -13953,5 +13953,15 @@
+   "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
+   "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
+   "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
+-  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."]
++  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."],
 +  "a9c744b211a180ea": "Tagi",
 +  "e9adc06e012740ed": "Nie udało się zapisać tagu",
 +  "3532f9d742578b92": "Nazwa tagu",
@@ -741,15 +741,15 @@ index b73e59f5..641ca34a 100644
 +  "a04a0393e5cd872c": "Nowy tag…"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 8efbd6f1..038e8cff 100644
+index 5e9a7fe2..c0515620 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -23780,5 +23780,15 @@
-   "db7510b9fd01d062": "Substituições",
-   "4b0d04596075e4c8": "Todos os repositórios usam a conta padrão. Adicione uma substituição para usar outro login em um proprietário ou repositório.",
-   "1c62629150f90c20": "Todos os repositórios deste proprietário",
--  "d474542c17ada902": "Adicionar substituição"
-+  "d474542c17ada902": "Adicionar substituição",
+@@ -13099,5 +13099,15 @@
+   "bb1270b2126e33f3": ["Em ", ["count"], " ambientes"],
+   "7411bdeb7cecff5d": ["Desconectar todos os outros clientes em ", ["environment"], "?"],
+   "a3ba97233cdeb61c": ["Desconectar todos os outros clientes em ", ["count"], " ambientes?"],
+-  "5effc6199cade99e": ["Os vínculos de outras máquinas param de funcionar: ", ["machines"], "."]
++  "5effc6199cade99e": ["Os vínculos de outras máquinas param de funcionar: ", ["machines"], "."],
 +  "a9c744b211a180ea": "Tags",
 +  "e9adc06e012740ed": "Não foi possível salvar a tag",
 +  "3532f9d742578b92": "Nome da tag",
@@ -762,15 +762,15 @@ index 8efbd6f1..038e8cff 100644
 +  "a04a0393e5cd872c": "Nova tag…"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 6e23e9bb..cf5804cd 100644
+index ead24dd3..5c3e7a54 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -25314,5 +25314,15 @@
-   "db7510b9fd01d062": "Переопределения",
-   "4b0d04596075e4c8": "Все репозитории используют аккаунт по умолчанию. Добавьте переопределение, чтобы использовать другой вход для владельца или репозитория.",
-   "1c62629150f90c20": "Все репозитории этого владельца",
--  "d474542c17ada902": "Добавить переопределение"
-+  "d474542c17ada902": "Добавить переопределение",
+@@ -13883,5 +13883,15 @@
+   "bb1270b2126e33f3": ["В средах: ", ["count"]],
+   "7411bdeb7cecff5d": ["Выйти на всех остальных клиентах в ", ["environment"], "?"],
+   "a3ba97233cdeb61c": ["Выйти на всех остальных клиентах в средах (", ["count"], ")?"],
+-  "5effc6199cade99e": ["Связи с других компьютеров перестанут работать: ", ["machines"], "."]
++  "5effc6199cade99e": ["Связи с других компьютеров перестанут работать: ", ["machines"], "."],
 +  "a9c744b211a180ea": "Теги",
 +  "e9adc06e012740ed": "Не удалось сохранить тег",
 +  "3532f9d742578b92": "Название тега",
@@ -783,15 +783,15 @@ index 6e23e9bb..cf5804cd 100644
 +  "a04a0393e5cd872c": "Новый тег…"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 1262cce2..d1410c16 100644
+index 567a6dec..6dda0de2 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -23604,5 +23604,15 @@
-   "db7510b9fd01d062": "Åsidosättningar",
-   "4b0d04596075e4c8": "Alla repon använder standardkontot. Lägg till en åsidosättning för att använda en annan inloggning för en ägare eller ett repo.",
-   "1c62629150f90c20": "Alla repon som ägaren har",
--  "d474542c17ada902": "Lägg till åsidosättning"
-+  "d474542c17ada902": "Lägg till åsidosättning",
+@@ -12879,5 +12879,15 @@
+   "bb1270b2126e33f3": ["På ", ["count"], " miljöer"],
+   "7411bdeb7cecff5d": ["Logga ut alla andra klienter på ", ["environment"], "?"],
+   "a3ba97233cdeb61c": ["Logga ut alla andra klienter på ", ["count"], " miljöer?"],
+-  "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."]
++  "5effc6199cade99e": ["Länkar från andra datorer slutar fungera: ", ["machines"], "."],
 +  "a9c744b211a180ea": "Taggar",
 +  "e9adc06e012740ed": "Det gick inte att spara taggen",
 +  "3532f9d742578b92": "Taggnamn",
@@ -804,15 +804,15 @@ index 1262cce2..d1410c16 100644
 +  "a04a0393e5cd872c": "Ny tagg…"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 0894dbe5..4d9eb897 100644
+index 49e2ffd2..af0d498e 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -22128,5 +22128,15 @@
-   "db7510b9fd01d062": "覆盖",
-   "4b0d04596075e4c8": "所有仓库都使用默认账户。添加覆盖即可为某个所有者或仓库使用其他登录账户。",
-   "1c62629150f90c20": "此所有者的所有仓库",
--  "d474542c17ada902": "添加覆盖"
-+  "d474542c17ada902": "添加覆盖",
+@@ -12166,5 +12166,15 @@
+   "bb1270b2126e33f3": ["在 ", ["count"], " 个环境上"],
+   "7411bdeb7cecff5d": ["退出 ", ["environment"], " 上的其他所有客户端？"],
+   "a3ba97233cdeb61c": ["退出 ", ["count"], " 个环境上的其他所有客户端？"],
+-  "5effc6199cade99e": ["来自其他机器的关联将失效：", ["machines"], "。"]
++  "5effc6199cade99e": ["来自其他机器的关联将失效：", ["machines"], "。"],
 +  "a9c744b211a180ea": "标签",
 +  "e9adc06e012740ed": "无法保存标签",
 +  "3532f9d742578b92": "标签名称",
@@ -825,10 +825,10 @@ index 0894dbe5..4d9eb897 100644
 +  "a04a0393e5cd872c": "新建标签…"
  }
 diff --git a/apps/web/src/routes/__root.tsx b/apps/web/src/routes/__root.tsx
-index c1e51217..30155785 100644
+index ba416ab7..128bdc93 100644
 --- a/apps/web/src/routes/__root.tsx
 +++ b/apps/web/src/routes/__root.tsx
-@@ -23,6 +23,7 @@ import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components
+@@ -24,6 +24,7 @@ import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components
  import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
  import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
  import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
@@ -836,7 +836,7 @@ index c1e51217..30155785 100644
  import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
  import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
  import { ThreadWorkspaceDialogHost } from "../components/chat/ThreadWorkspaceDialog";
-@@ -215,6 +216,7 @@ function RootRouteBranch() {
+@@ -218,6 +219,7 @@ function RootRouteBranch() {
        <WorktreeLayoutApprovalDialogHost />
        <CustomSnoozeDialogHost />
        <ThreadGroupDialogHost />
@@ -845,10 +845,10 @@ index c1e51217..30155785 100644
        <ThreadHandoffDialogHost />
        <ThreadWorkspaceDialogHost />
 diff --git a/packages/client-runtime/src/operations/commands.ts b/packages/client-runtime/src/operations/commands.ts
-index f2db30d3..f778aa01 100644
+index 7d9d8f17..e6d18147 100644
 --- a/packages/client-runtime/src/operations/commands.ts
 +++ b/packages/client-runtime/src/operations/commands.ts
-@@ -179,6 +179,12 @@ export interface SetThreadToolOverridesInput extends ThreadCommandInput {
+@@ -176,6 +176,12 @@ export interface SetThreadToolOverridesInput extends ThreadCommandInput {
    readonly toolOverrides: ThreadToolOverrides;
  }
  
@@ -861,7 +861,7 @@ index f2db30d3..f778aa01 100644
  export interface SetThreadGroupInput extends ThreadCommandInput {
    readonly group: ThreadGroup | null;
    /** The group the caller saw. A thread that changed group since then rejects the edit. */
-@@ -861,6 +867,18 @@ export const setThreadToolOverrides = Effect.fn("EnvironmentCommands.setThreadTo
+@@ -875,6 +881,18 @@ export const setThreadToolOverrides = Effect.fn("EnvironmentCommands.setThreadTo
    },
  );
  
@@ -881,19 +881,19 @@ index f2db30d3..f778aa01 100644
    input: SetThreadGroupInput,
  ) {
 diff --git a/packages/client-runtime/src/state/models.ts b/packages/client-runtime/src/state/models.ts
-index e85d561e..9824e590 100644
+index b8867aba..a77fa87c 100644
 --- a/packages/client-runtime/src/state/models.ts
 +++ b/packages/client-runtime/src/state/models.ts
-@@ -250,6 +250,8 @@ export interface EnvironmentThreadShell {
+@@ -265,6 +265,8 @@ export interface EnvironmentThreadShell {
    readonly activeOrderKey: string | null;
    readonly activeOrderAt?: string | null;
    readonly group?: OrchestrationV2ThreadShell["group"];
 +  /** Absent when the thread has no tags. */
 +  readonly tags?: ReadonlyArray<string>;
-   readonly pullRequests: ReadonlyArray<import("@t3tools/contracts").ThreadPullRequestLink>;
-   readonly linkedPullRequest?: ThreadLinkedPullRequest | null;
-   readonly branchPullRequest?: ThreadLinkedPullRequest | null;
-@@ -440,6 +442,7 @@ export function presentThreadShell(
+   readonly pullRequests: ReadonlyArray<
+     import("@t3tools/contracts/threadPullRequest").ThreadPullRequestLink
+   >;
+@@ -457,6 +459,7 @@ export function presentThreadShell(
        ? {}
        : { activeOrderAt: nullableIso(thread.activeOrderAt) }),
      ...(thread.group ? { group: thread.group } : {}),
@@ -902,10 +902,10 @@ index e85d561e..9824e590 100644
        ? {}
        : { lastVisitedAt: nullableIso(thread.lastVisitedAt) }),
 diff --git a/packages/client-runtime/src/state/threadCommands.ts b/packages/client-runtime/src/state/threadCommands.ts
-index 8903b12e..55588c35 100644
+index eb93eeac..afa09a5f 100644
 --- a/packages/client-runtime/src/state/threadCommands.ts
 +++ b/packages/client-runtime/src/state/threadCommands.ts
-@@ -48,6 +48,7 @@ import {
+@@ -56,6 +56,7 @@ import {
    setThreadInteractionMode,
    setThreadRuntimeMode,
    setThreadGroup,
@@ -913,7 +913,7 @@ index 8903b12e..55588c35 100644
    setThreadToolOverrides,
    pinThread,
    reorderPinnedThread,
-@@ -275,6 +276,7 @@ export function createThreadEnvironmentAtoms<R, E>(
+@@ -293,6 +294,7 @@ export function createThreadEnvironmentAtoms<R, E>(
      linkIssue: threadCommand("link-issue", linkThreadIssue),
      unlinkIssue: threadCommand("unlink-issue", unlinkThreadIssue),
      setGroup: threadCommand("set-group", setThreadGroup),
@@ -922,7 +922,7 @@ index 8903b12e..55588c35 100644
      setInteractionMode: threadCommand("set-interaction-mode", setThreadInteractionMode),
      setToolOverrides: threadCommand("set-tool-overrides", setThreadToolOverrides),
 diff --git a/packages/client-runtime/src/threadRowLayout.ts b/packages/client-runtime/src/threadRowLayout.ts
-index e49a63d8..09ee3e14 100644
+index c612462d..c04021c6 100644
 --- a/packages/client-runtime/src/threadRowLayout.ts
 +++ b/packages/client-runtime/src/threadRowLayout.ts
 @@ -29,6 +29,7 @@ export const SIDEBAR_ROW_ITEMS = [
@@ -964,7 +964,7 @@ index e49a63d8..09ee3e14 100644
    }
    return layout;
 diff --git a/packages/client-runtime/src/threadRowPreviewThreads.ts b/packages/client-runtime/src/threadRowPreviewThreads.ts
-index e183bf9b..74205fcb 100644
+index bc3d3970..df8059ad 100644
 --- a/packages/client-runtime/src/threadRowPreviewThreads.ts
 +++ b/packages/client-runtime/src/threadRowPreviewThreads.ts
 @@ -41,6 +41,7 @@ interface PreviewSpec {

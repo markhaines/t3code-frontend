@@ -1,63 +1,36 @@
 diff --git a/apps/web/src/components/ThreadNotificationCoordinator.tsx b/apps/web/src/components/ThreadNotificationCoordinator.tsx
-index eb980503..56e69332 100644
+index a2e1005d..4e4e0295 100644
 --- a/apps/web/src/components/ThreadNotificationCoordinator.tsx
 +++ b/apps/web/src/components/ThreadNotificationCoordinator.tsx
-@@ -210,6 +210,13 @@ export function startThreadNotifications(
-       );
-     }
-     const threadRef = { environmentId, threadId: thread.id };
-+    const openThread = () => {
-+      if (revealThreadPopout(threadRef)) return;
-+      void router.navigate({
-+        to: "/$environmentId/$threadId",
-+        params: { environmentId, threadId: thread.id },
-+      });
-+    };
-     // A thread watched in its own focused window needs no toast or OS notification.
-     if (isThreadPopoutFocused(threadRef)) return;
-     if (
-@@ -229,6 +236,10 @@ export function startThreadNotifications(
+@@ -317,6 +317,11 @@ export function startThreadNotifications(
          description: thread.title,
          data: {
            hideCopyButton: true,
 +          onCardClick: () => {
 +            toastManager.close(toastId);
++            if (revealThreadPopout(threadRef)) return;
 +            openThread();
 +          },
            leadingIcon:
              kind === "completion" ? (
                <CircleCheckIcon aria-hidden className="size-4 text-success-foreground" />
-@@ -246,11 +257,7 @@ export function startThreadNotifications(
-           children: m(msg("Open thread")),
-           onClick: () => {
-             toastManager.close(toastId);
--            if (revealThreadPopout(threadRef)) return;
--            void router.navigate({
--              to: "/$environmentId/$threadId",
--              params: { environmentId, threadId: thread.id },
--            });
-+            openThread();
-           },
-         },
-       });
 diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
-index 28c7d064..2bf3197b 100644
+index 8999090d..46e974bd 100644
 --- a/apps/web/src/components/sidebar/SidebarChrome.tsx
 +++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
-@@ -1,4 +1,10 @@
--import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
-+import {
-+  ArrowLeftIcon,
-+  ArrowRightIcon,
-+  ChartNoAxesColumnIcon,
+@@ -2,8 +2,9 @@ import {
+   ArrowLeftIcon,
+   ArrowRightIcon,
+   ChartNoAxesColumnIcon,
+-  SettingsIcon,
+   GiftIcon,
 +  KanbanSquareIcon,
 +  SettingsIcon,
-+} from "lucide-react";
+ } from "lucide-react";
  import type { ReactNode } from "react";
  import { T, useGT } from "gt-react";
- import { memo } from "react";
-@@ -267,6 +273,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
-     void navigate({ to: "/usage" });
+@@ -289,6 +290,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+     void navigate({ to: "/wrapped" });
    };
  
 +  const handleKanbanClick = () => {
@@ -68,10 +41,10 @@ index 28c7d064..2bf3197b 100644
    const handleBackClick = () => {
      closeMobileSidebar();
      void navigateToMainApp();
-@@ -322,6 +333,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
-               onClick={handleUsageClick}
-             />
-           ) : null}
+@@ -359,6 +365,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+             label={gt`Wrapped 2026`}
+             onClick={handleWrappedClick}
+           />
 +          <SidebarUtilityItem
 +            icon={<KanbanSquareIcon />}
 +            label={gt`Kanban`}
@@ -81,45 +54,33 @@ index 28c7d064..2bf3197b 100644
        )}
        <SidebarThreadUndoNotice />
 diff --git a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
-index 675cef46..f1cd7bb2 100644
+index 71e24284..abbb62cf 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
-@@ -13,6 +13,7 @@ import { Button } from "../ui/button";
+@@ -14,6 +14,7 @@ import { Button } from "../ui/button";
  import { SidebarInput, SidebarMenuButton } from "../ui/sidebar";
  import { SharedTooltipTrigger } from "../ui/shared-tooltip";
  import { textDirection } from "~/textDirection";
 +import { SidebarKanbanEntry } from "../kanban/SidebarKanbanEntry";
- 
- export interface SidebarThreadHeaderProps {
-   hasProjects: boolean;
-@@ -61,71 +62,74 @@ export function SidebarThreadHeader({
+ import {
+   activeSearchResultIndex,
+   searchResultElementId,
+@@ -63,59 +64,62 @@ export function SidebarThreadHeader({
      : gt`New thread`;
  
    return (
 -    <div className="isolate flex items-center gap-1">
 -      <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
 -        <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
--        <SidebarInput
--          ref={searchInputRef}
--          nativeInput
--          type="search"
--          dir={textDirection(searchQuery) ?? "auto"}
--          value={searchQuery}
--          onChange={(event) => onSearchQueryChange(event.currentTarget.value)}
+-        <SidebarSearchInput
+-          inputRef={searchInputRef}
+-          query={searchQuery}
+-          onQueryChange={onSearchQueryChange}
 -          onFocus={onSearchFocus}
 -          onKeyDown={onSearchKeyDown}
--          placeholder={gt({ context: "search field placeholder" })`Search`}
--          aria-label={gt`Search threads`}
--          role="combobox"
--          aria-autocomplete="list"
--          aria-expanded={resultsVisible}
--          aria-controls={resultsVisible ? "sidebar-thread-search-results" : undefined}
--          aria-activedescendant={
--            activeResultExists
--              ? `sidebar-thread-search-result-${activeSearchResultIndex}`
--              : undefined
--          }
--          className="min-w-0 flex-1"
+-          isSearching={isSearching}
+-          resultKeys={searchResultKeys}
+-          highlight={searchHighlight}
 -        />
 -        {isSearching ? (
 -          <Button
@@ -153,27 +114,15 @@ index 675cef46..f1cd7bb2 100644
 +      <div className="isolate flex items-center gap-1">
 +        <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
 +          <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-+          <SidebarInput
-+            ref={searchInputRef}
-+            nativeInput
-+            type="search"
-+            dir={textDirection(searchQuery) ?? "auto"}
-+            value={searchQuery}
-+            onChange={(event) => onSearchQueryChange(event.currentTarget.value)}
++          <SidebarSearchInput
++            inputRef={searchInputRef}
++            query={searchQuery}
++            onQueryChange={onSearchQueryChange}
 +            onFocus={onSearchFocus}
 +            onKeyDown={onSearchKeyDown}
-+            placeholder={gt({ context: "search field placeholder" })`Search`}
-+            aria-label={gt`Search threads`}
-+            role="combobox"
-+            aria-autocomplete="list"
-+            aria-expanded={resultsVisible}
-+            aria-controls={resultsVisible ? "sidebar-thread-search-results" : undefined}
-+            aria-activedescendant={
-+              activeResultExists
-+                ? `sidebar-thread-search-result-${activeSearchResultIndex}`
-+                : undefined
-+            }
-+            className="min-w-0 flex-1"
++            isSearching={isSearching}
++            resultKeys={searchResultKeys}
++            highlight={searchHighlight}
 +          />
 +          {isSearching ? (
 +            <Button
@@ -231,24 +180,23 @@ index 675cef46..f1cd7bb2 100644
    );
  }
 diff --git a/apps/web/src/components/sidebar/mainAppLocation.ts b/apps/web/src/components/sidebar/mainAppLocation.ts
-index c66671fc..c6eec4c9 100644
+index 18400e36..c169259b 100644
 --- a/apps/web/src/components/sidebar/mainAppLocation.ts
 +++ b/apps/web/src/components/sidebar/mainAppLocation.ts
-@@ -16,7 +16,8 @@ export function isAppModalPage(pathname: string) {
- 
+@@ -17,7 +17,7 @@ export function isAppModalPage(pathname: string) {
  export function isSidebarUtilityPage(pathname: string) {
    return (
--    pathname.startsWith("/projects/") || /^\/(pull-requests|issues|workflows)\/?$/.test(pathname)
-+    pathname.startsWith("/projects/") ||
-+    /^\/(pull-requests|issues|workflows|kanban)\/?$/.test(pathname)
+     pathname.startsWith("/projects/") ||
+-    /^\/(pull-requests|issues|workflows|wrapped)\/?$/.test(pathname)
++    /^\/(pull-requests|issues|workflows|wrapped|kanban)\/?$/.test(pathname)
    );
  }
  
 diff --git a/apps/web/src/components/ui/toast.tsx b/apps/web/src/components/ui/toast.tsx
-index 1bd32585..916af98f 100644
+index 579a3ff0..39bf9d9c 100644
 --- a/apps/web/src/components/ui/toast.tsx
 +++ b/apps/web/src/components/ui/toast.tsx
-@@ -44,6 +44,7 @@ export type ThreadToastData = {
+@@ -45,6 +45,7 @@ export type ThreadToastData = {
    threadId?: ThreadId | null;
    leadingIcon?: ReactNode;
    tooltipStyle?: boolean;
@@ -256,7 +204,7 @@ index 1bd32585..916af98f 100644
    onClose?: (() => void) | undefined;
    dismissAfterVisibleMs?: number;
    hideCopyButton?: boolean;
-@@ -774,10 +775,19 @@ function Toasts({ position }: { position: ToastPosition }) {
+@@ -776,10 +777,19 @@ function Toasts({ position }: { position: ToastPosition }) {
                  </button>
                </div>
                <Toast.Content
@@ -277,10 +225,10 @@ index 1bd32585..916af98f 100644
                      ? "flex flex-col gap-2 py-2.5 pr-3.5"
                      : cn("py-3", "flex items-center justify-between gap-1.5", inlineContentEndPad),
 diff --git a/apps/web/src/routeTree.gen.ts b/apps/web/src/routeTree.gen.ts
-index adae0ab0..2d603e2c 100644
+index b4dea8ca..06c290a8 100644
 --- a/apps/web/src/routeTree.gen.ts
 +++ b/apps/web/src/routeTree.gen.ts
-@@ -23,6 +23,7 @@ import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
+@@ -24,6 +24,7 @@ import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
  import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
  import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
  import { Route as ChatNewRouteImport } from './routes/_chat.new'
@@ -288,7 +236,7 @@ index adae0ab0..2d603e2c 100644
  import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
  import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
  import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
-@@ -126,6 +127,11 @@ const ChatNewRoute = ChatNewRouteImport.update({
+@@ -132,6 +133,11 @@ const ChatNewRoute = ChatNewRouteImport.update({
    path: '/new',
    getParentRoute: () => ChatRoute,
  } as any)
@@ -300,55 +248,55 @@ index adae0ab0..2d603e2c 100644
  const ChatIssuesRoute = ChatIssuesRouteImport.update({
    id: '/issues',
    path: '/issues',
-@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
-   '/pair': typeof PairRoute
+@@ -317,6 +323,7 @@ export interface FileRoutesByFullPath {
    '/welcome': typeof WelcomeRoute
+   '/wrapped': typeof WrappedRoute
    '/issues': typeof ChatIssuesRoute
 +  '/kanban': typeof ChatKanbanRoute
    '/new': typeof ChatNewRoute
    '/pull-requests': typeof ChatPullRequestsRoute
    '/settings': typeof ChatSettingsRouteWithChildren
-@@ -357,6 +364,7 @@ export interface FileRoutesByTo {
-   '/pair': typeof PairRoute
+@@ -365,6 +372,7 @@ export interface FileRoutesByTo {
    '/welcome': typeof WelcomeRoute
+   '/wrapped': typeof WrappedRoute
    '/issues': typeof ChatIssuesRoute
 +  '/kanban': typeof ChatKanbanRoute
    '/new': typeof ChatNewRoute
    '/pull-requests': typeof ChatPullRequestsRoute
    '/settings': typeof ChatSettingsRouteWithChildren
-@@ -407,6 +415,7 @@ export interface FileRoutesById {
-   '/pair': typeof PairRoute
+@@ -416,6 +424,7 @@ export interface FileRoutesById {
    '/welcome': typeof WelcomeRoute
+   '/wrapped': typeof WrappedRoute
    '/_chat/issues': typeof ChatIssuesRoute
 +  '/_chat/kanban': typeof ChatKanbanRoute
    '/_chat/new': typeof ChatNewRoute
    '/_chat/pull-requests': typeof ChatPullRequestsRoute
    '/_chat/settings': typeof ChatSettingsRouteWithChildren
-@@ -458,6 +467,7 @@ export interface FileRouteTypes {
-     | '/pair'
+@@ -468,6 +477,7 @@ export interface FileRouteTypes {
      | '/welcome'
+     | '/wrapped'
      | '/issues'
 +    | '/kanban'
      | '/new'
      | '/pull-requests'
      | '/settings'
-@@ -505,6 +515,7 @@ export interface FileRouteTypes {
-     | '/pair'
+@@ -516,6 +526,7 @@ export interface FileRouteTypes {
      | '/welcome'
+     | '/wrapped'
      | '/issues'
 +    | '/kanban'
      | '/new'
      | '/pull-requests'
      | '/settings'
-@@ -554,6 +565,7 @@ export interface FileRouteTypes {
-     | '/pair'
+@@ -566,6 +577,7 @@ export interface FileRouteTypes {
      | '/welcome'
+     | '/wrapped'
      | '/_chat/issues'
 +    | '/_chat/kanban'
      | '/_chat/new'
      | '/_chat/pull-requests'
      | '/_chat/settings'
-@@ -707,6 +719,13 @@ declare module '@tanstack/react-router' {
+@@ -727,6 +739,13 @@ declare module '@tanstack/react-router' {
        preLoaderRoute: typeof ChatNewRouteImport
        parentRoute: typeof ChatRoute
      }
@@ -362,7 +310,7 @@ index adae0ab0..2d603e2c 100644
      '/_chat/issues': {
        id: '/_chat/issues'
        path: '/issues'
-@@ -1009,6 +1028,7 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
+@@ -1029,6 +1048,7 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
  
  interface ChatRouteChildren {
    ChatIssuesRoute: typeof ChatIssuesRoute
@@ -370,7 +318,7 @@ index adae0ab0..2d603e2c 100644
    ChatNewRoute: typeof ChatNewRoute
    ChatPullRequestsRoute: typeof ChatPullRequestsRoute
    ChatSettingsRoute: typeof ChatSettingsRouteWithChildren
-@@ -1022,6 +1042,7 @@ interface ChatRouteChildren {
+@@ -1042,6 +1062,7 @@ interface ChatRouteChildren {
  
  const ChatRouteChildren: ChatRouteChildren = {
    ChatIssuesRoute: ChatIssuesRoute,

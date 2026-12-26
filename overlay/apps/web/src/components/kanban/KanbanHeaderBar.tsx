@@ -1,6 +1,6 @@
 /* oxlint-disable t3code/no-untranslated-copy -- personal Chinese kanban fork */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { RefObject } from "react";
 import {
   BellIcon,

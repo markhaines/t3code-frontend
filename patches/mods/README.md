@@ -15,5 +15,6 @@ After `t3 update`: copy each patch, and `patches/t3code-<tag>-sidebar.patch`, to
 | `50-thread-tags` | [Guria/t3code](https://github.com/Guria/t3code) | MIT, see [LICENSE-t3code-forks](LICENSE-t3code-forks). Tags on threads, stored by the T3 server, and a tag filter shared by the sidebar and the board. Choosing tag colours is ours; they are saved per machine. The Kanban overlay needs this mod. A saved sidebar row layout keeps tags hidden until you place them in Settings. |
 | `60-one-click-picker` | [0xVirlx/t3code-one-click-picker](https://github.com/0xVirlx/t3code-one-click-picker), from [Deepusleepy/t3code](https://github.com/Deepusleepy/t3code) | MIT, as above. Effort bars on each model row and sliders for effort and permissions. The Kanban overlay's model picker needs this mod. |
 | `70-settle-button` | ours | A Settle button in the thread title bar, and settling a thread opened from the board returns there. The button and its logic are in the Kanban overlay. |
+| `80-theme-button` | ours | A button next to Settings that switches between light and dark mode, using T3's own appearance setting. |
 
-All of these are adapted to v0.1.17 and to each other, so a patch may not apply without the ones before it.
+All of these are adapted to v0.1.18 and to each other, so a patch may not apply without the ones before it.

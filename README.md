@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/markhaines/t3code-frontend/releases/latest"><img src="https://img.shields.io/github/v/release/markhaines/t3code-frontend?style=flat-square&label=Download&color=8B5CF6" alt="Latest release" /></a>
-  <img src="https://img.shields.io/badge/T3_Code-v0.1.17-111827?style=flat-square" alt="Works with T3 Code v0.1.17" />
+  <img src="https://img.shields.io/badge/T3_Code-v0.1.18-111827?style=flat-square" alt="Works with T3 Code v0.1.18" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square" alt="MIT License" /></a>
   <a href="https://github.com/fingerless-527/t3code-kanban"><img src="https://img.shields.io/badge/Fork_of-t3code--kanban-10B981?style=flat-square" alt="Fork of fingerless-527/t3code-kanban" /></a>
 </p>
@@ -64,7 +64,7 @@ It is a fork of [fingerless-527/t3code-kanban](https://github.com/fingerless-527
 
 ## Install
 
-**Requirements:** T3 Code desktop v0.1.17. Check **T3 Code → About**, because a build only fits the version it was made for.
+**Requirements:** T3 Code desktop v0.1.18. Check **T3 Code → About**, because a build only fits the version it was made for.
 
 macOS or Linux:
 
@@ -83,14 +83,14 @@ Either one downloads the latest release to `.t3code-frontend/dist` in your home 
 <details>
 <summary>Download by hand, or build it yourself</summary>
 
-By hand: get `t3code-frontend-dist-v0.1.17.zip` from the [latest release](https://github.com/markhaines/t3code-frontend/releases/latest) and unzip it somewhere permanent. The unzipped folder, the one with `index.html` in it, is the one you give T3 Code.
+By hand: get `t3code-frontend-dist-v0.1.18.zip` from the [latest release](https://github.com/markhaines/t3code-frontend/releases/latest) and unzip it somewhere permanent. The unzipped folder, the one with `index.html` in it, is the one you give T3 Code.
 
 From source, with Git, Node 26, pnpm and about 6 GB of free disk:
 
 ```bash
 git clone https://github.com/markhaines/t3code-frontend.git
 cd t3code-frontend
-./scripts/build-from-source.sh v0.1.17
+./scripts/build-from-source.sh v0.1.18
 ```
 
 The script downloads the T3 Code source, applies the patches and writes the result to `dist`. Once it finishes you can delete `build-tmp`, which holds nearly all of that 6 GB.
@@ -123,7 +123,7 @@ These work on the board.
 
 ## Changes in This Fork
 
-- Five mods are built in, all adapted to T3 Code v0.1.17 and to each other:
+- Five mods are built in, all adapted to T3 Code v0.1.18 and to each other:
 
   | Mod | From |
   | --- | --- |
@@ -136,6 +136,7 @@ These work on the board.
 - Clicking a card or a notification opens the thread in the main view. The original opens it in a smaller window over the board, with its own keyboard shortcuts and file previews, and that window is gone here.
 - The board has a tag filter, and you can choose tag colours.
 - Cards show the thread group's icon and colour in place of the project dot. The timer no longer turns amber after 10 minutes, because amber now only means a thread is waiting for you.
+- A sun or moon button next to Settings switches between light and dark mode.
 - An open thread has a Settle button in its title bar. Settling a thread you opened from the board returns you to the board instead of moving on to the next thread. That works from the button, the thread menu and the keyboard shortcut.
 - The picker mod also turns the permissions menu into a slider.
 - About 100 labels that appeared only in Chinese now have English text. The board still follows T3 Code's language setting.
