@@ -4,6 +4,8 @@ Version numbers are the T3 Code version followed by this frontend's own release 
 
 ## Unreleased
 
+## [v0.1.18-frontend.1](https://github.com/markhaines/t3code-frontend/releases/tag/v0.1.18-frontend.1) - 2026-12-26
+
 ### Added
 
 - A sun or moon button next to Settings switches between light and dark mode.
