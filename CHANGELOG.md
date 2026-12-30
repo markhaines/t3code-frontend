@@ -4,6 +4,10 @@ Version numbers are the T3 Code version followed by this frontend's own release 
 
 ## Unreleased
 
+### Added
+
+- The **48h** switch beside Kanban hides read, finished threads after two days of inactivity. Click it to show **All**. Search and the board still include those threads.
+
 ## [v0.1.18-frontend.1](https://github.com/markhaines/t3code-frontend/releases/tag/v0.1.18-frontend.1) - 2026-12-26
 
 ### Added

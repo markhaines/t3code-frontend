@@ -47,6 +47,7 @@ It is a fork of [fingerless-527/t3code-kanban](https://github.com/fingerless-527
 - Close out a thread with the **Settle button** in its title bar. If you opened the thread from the board, settling takes you back there.
 - Each card carries a coloured tile with its **thread group's** icon. A card with an amber glow is waiting for you.
 - Trim the Viewed column to threads **active within 1, 12 or 48 hours**. Pinned threads and ones with an open pull request always stay.
+- In the sidebar, **48h** beside Kanban hides completed threads once you have read the result and the thread has been quiet for two days. The open thread, pins, unread results, work in progress, requests for input, unsent drafts and open pull requests stay visible. Click **48h** to show **All**, then click **All** to filter again. Each device remembers its choice. This only changes the list. Search, Kanban and T3 Code settlement rules work as before.
 - Add tasks from the board with `N`. Each one can start in its own Git worktree.
 - **Tag threads** from the right-click menu, then click a tag to list only the threads that carry it. The same filter works in the sidebar and on the board. T3 Code's server stores the tags, so other machines running this frontend see them too.
 - Give each tag a colour, and its cards on the board are tinted to match. Right-click a thread, choose **Tags…**, then **Color**. Colours are saved per machine.
@@ -123,7 +124,7 @@ These work on the board.
 
 ## Changes in This Fork
 
-- Five mods are built in, all adapted to T3 Code v0.1.18 and to each other:
+- These five community mods are built in and adapted to T3 Code v0.1.18 and to each other.
 
   | Mod | From |
   | --- | --- |
