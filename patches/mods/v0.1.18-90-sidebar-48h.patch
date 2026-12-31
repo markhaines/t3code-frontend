@@ -1,0 +1,557 @@
+diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/components/Sidebar.browser.test.tsx
+index 4b6578c0..5f36ee81 100644
+--- a/apps/web/src/components/Sidebar.browser.test.tsx
++++ b/apps/web/src/components/Sidebar.browser.test.tsx
+@@ -356,6 +356,118 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
+   });
+ }
+ 
++it("filters viewed threads after 48 hours without narrowing search or hiding drafts", async () => {
++  using stack = new DisposableStack();
++  const activeProject = project("active");
++  const completedAt = "2026-01-02T12:00:00.000Z";
++  const viewed = (index: number): EnvironmentThreadShell => ({
++    ...threadShell(activeProject.id, index),
++    lastVisitedAt: completedAt,
++    latestRun: {
++      runId: RunId.make("done"),
++      status: "completed",
++      requestedAt: completedAt,
++      startedAt: completedAt,
++      completedAt,
++      assistantMessageId: null,
++    },
++  });
++  const group = { id: "design", name: "Design" };
++  const threads = [
++    { ...viewed(1), group },
++    { ...viewed(2), lastVisitedAt: null },
++    { ...viewed(3), group, pinnedAt: completedAt },
++    viewed(4),
++    viewed(5),
++  ];
++  const routeThreadRef = scopeThreadRef(activeProject.environmentId, threads[3]!.id);
++  const drafts = useComposerDraftStore.getState();
++  stack.defer(() => useComposerDraftStore.setState(drafts, true));
++  drafts.setPrompt(scopeThreadRef(activeProject.environmentId, threads[4]!.id), "Finish later");
++  vi.mocked(useProjects).mockReturnValue([activeProject]);
++  vi.mocked(useQuietThreadShells).mockReturnValue(threads);
++  vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef: routeThreadRef });
++  vi.mocked(useHandleNewThread).mockReturnValue({
++    activeDraftThread: null,
++    activeThread: null,
++    defaultProjectRef: scopeProjectRef(activeProject.environmentId, activeProject.id),
++    defaultProjectFallbackReady: true,
++    handleNewThread: vi.fn().mockResolvedValue(null),
++    routeDraftId: null,
++    routeThreadRef,
++  });
++  stack.defer(() => {
++    vi.mocked(useProjects).mockReset();
++    vi.mocked(useQuietThreadShells).mockReset();
++    vi.mocked(useThreadRouteTarget).mockReset();
++    vi.mocked(useHandleNewThread).mockReset();
++  });
++  await using screen = await render(
++    <SidebarProvider>
++      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
++    </SidebarProvider>,
++  );
++  const filter = screen.getByRole("button", { name: "Hide viewed threads after 48 hours" });
++  await expect.element(filter).toHaveAttribute("aria-pressed", "true");
++  await expect.element(screen.getByText("Thread 1")).not.toBeInTheDocument();
++  for (const label of ["Thread 2", "Thread 3", "Thread 4", "Thread 5"]) {
++    await expect.element(screen.getByText(label).first()).toBeInTheDocument();
++  }
++  await filter.click();
++  await expect.element(filter).toHaveAttribute("aria-pressed", "false");
++  await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
++  expect(localStorage.getItem("t3code:sidebar:hide-viewed-48h")).toBe("false");
++  await filter.click();
++  await expect.element(screen.getByText("Thread 1")).not.toBeInTheDocument();
++  await userEvent.fill(screen.getByRole("combobox", { name: "Search threads" }), "Thread 1");
++  await expect.element(screen.getByRole("option").getByText("Thread 1")).toBeInTheDocument();
++});
++
++it("ages out the last seen row at the deadline and lets the user bring it back", async () => {
++  using stack = new DisposableStack();
++  using _timers = fakeTimers({ now: Date.parse("2026-01-04T11:59:59.000Z") });
++  const activeProject = project("active");
++  const completedAt = "2026-01-02T12:00:00.000Z";
++  const thread = threadShell(activeProject.id, 7);
++  vi.mocked(useProjects).mockReturnValue([activeProject]);
++  vi.mocked(useQuietThreadShells).mockReturnValue([
++    {
++      ...thread,
++      updatedAt: completedAt,
++      lastVisitedAt: completedAt,
++      latestRun: {
++        runId: RunId.make("finished"),
++        status: "completed",
++        requestedAt: completedAt,
++        startedAt: completedAt,
++        completedAt,
++        assistantMessageId: null,
++      },
++    },
++  ]);
++  stack.defer(() => {
++    vi.mocked(useProjects).mockReset();
++    vi.mocked(useQuietThreadShells).mockReset();
++  });
++  await using screen = await render(
++    <SidebarProvider>
++      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
++    </SidebarProvider>,
++  );
++  expect(screen.getByText("Thread 7").first().query()).not.toBeNull();
++  await act(() => {
++    vi.advanceTimersByTime(999);
++  });
++  expect(screen.getByText("Thread 7").first().query()).not.toBeNull();
++  await act(() => {
++    vi.advanceTimersByTime(1);
++  });
++  expect(screen.getByText("Thread 7").query()).toBeNull();
++  await screen.getByRole("button", { name: "Show older threads" }).click();
++  await expect.element(screen.getByText("Thread 7").first()).toBeInTheDocument();
++  await screen.getByRole("button", { name: "Hide viewed threads after 48 hours" }).click();
++});
++
+ describe("sidebar render isolation", () => {
+   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads
+   it("does not re-render thread rows when a quick Mod shortcut opens and focuses the terminal", async () => {
+diff --git a/apps/web/src/components/Sidebar.logic.test.ts b/apps/web/src/components/Sidebar.logic.test.ts
+index b30ce1ea..15639cc0 100644
+--- a/apps/web/src/components/Sidebar.logic.test.ts
++++ b/apps/web/src/components/Sidebar.logic.test.ts
+@@ -33,6 +33,7 @@ import {
+   type SidebarSection,
+   resolveSidebarDropVerb,
+   groupSidebarThreadsByProject,
++  viewedThreadDeadline,
+   withoutRemovedCheckout,
+ } from "./Sidebar.logic";
+ import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+@@ -279,6 +280,82 @@ function makeThread(overrides: ThreadFixtureOverrides = {}): Thread {
+   });
+ }
+ 
++describe("48-hour sidebar filter", () => {
++  const completedAt = "2026-03-09T10:00:00.000Z";
++  const viewed = makeThread({
++    lastVisitedAt: "2026-03-09T10:03:00.000Z",
++    latestRun: makeLatestRun({ completedAt }),
++  });
++
++  it("hides a viewed result exactly 48 hours after its last activity", () => {
++    expect(viewedThreadDeadline(viewed)).toBe(Date.parse("2026-03-11T10:00:00.000Z"));
++  });
++
++  it.each([
++    ["never visited", { lastVisitedAt: null }],
++    ["invalid update timestamp", { updatedAt: "unknown" }],
++    ["failed", { latestRun: { ...makeLatestRun(), status: "failed" } }],
++    ["queued", { latestRun: { ...makeLatestRun(), status: "queued" } }],
++    ["still pursuing a goal", { goal: { objective: "Finish a task", status: "active" } }],
++    ["excluded from auto-settle", { autoSettleDisabledAt: completedAt }],
++    ["marked unread", { lastVisitedAt: "2026-03-09T09:59:00.000Z" }],
++    ["pinned", { pinnedAt: completedAt }],
++    ["running remotely", { remoteWorking: true }],
++    ["waiting for an answer", { hasPendingUserInput: true }],
++    ["waiting for approval", { hasPendingApprovals: true }],
++    ["waiting for a plan decision", { hasActionableProposedPlan: true }],
++    ["waiting for a subagent", { pendingSubagentRequest: "user_input" }],
++    ["waiting for a linked thread", { blockedOnThreadWait: true }],
++    ["running a subagent", { runningSubagentCount: 1 }],
++    ["just woken", { snoozedUntil: "2026-03-12T10:00:00.000Z" }],
++  ] as const)("keeps a thread visible when %s", (_label, overrides) => {
++    expect(viewedThreadDeadline({ ...viewed, ...overrides })).toBe(Number.POSITIVE_INFINITY);
++  });
++
++  it("leaves threads visible on servers without visit tracking", () => {
++    const oldServer = { ...viewed };
++    delete oldServer.lastVisitedAt;
++    expect(viewedThreadDeadline(oldServer)).toBe(Number.POSITIVE_INFINITY);
++  });
++
++  it("keeps an open PR visible even when another linked PR merged", () => {
++    const link = {
++      host: "github.com",
++      repository: "example/board",
++      number: 1,
++      url: "https://github.com/example/board/pull/1",
++      source: "manual" as const,
++      linkedAt: completedAt,
++      stack: null,
++      snapshot: {
++        title: "Sidebar",
++        state: "merged" as const,
++        headBranch: "sidebar",
++        baseBranch: "main",
++        isDraft: false,
++        updatedAt: completedAt,
++        syncedAt: completedAt,
++      },
++    };
++    const open = { ...link, number: 2, snapshot: { ...link.snapshot, state: "open" as const } };
++    expect(viewedThreadDeadline({ ...viewed, pullRequests: [link, open] })).toBe(
++      Number.POSITIVE_INFINITY,
++    );
++    expect(viewedThreadDeadline({ ...viewed, pullRequests: [{ ...link, snapshot: null }] })).toBe(
++      Number.POSITIVE_INFINITY,
++    );
++    expect(viewedThreadDeadline({ ...viewed, pullRequests: [link] })).toBe(
++      Date.parse("2026-03-11T10:00:00.000Z"),
++    );
++  });
++
++  it("resets the window on later activity without hiding a new result", () => {
++    expect(viewedThreadDeadline({ ...viewed, updatedAt: "2026-03-10T08:00:00.000Z" })).toBe(
++      Date.parse("2026-03-12T08:00:00.000Z"),
++    );
++  });
++});
++
+ describe("getFallbackThreadIdAfterDelete", () => {
+   it("skips other threads being deleted in the same action", () => {
+     const fallbackThreadId = getFallbackThreadIdAfterDelete({
+diff --git a/apps/web/src/components/Sidebar.logic.ts b/apps/web/src/components/Sidebar.logic.ts
+index f50ab051..ca3264cd 100644
+--- a/apps/web/src/components/Sidebar.logic.ts
++++ b/apps/web/src/components/Sidebar.logic.ts
+@@ -12,7 +12,10 @@ import {
+   waitsOnlyOnUserAction,
+ } from "@t3tools/client-runtime/state/thread-status";
+ import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+-import { threadPullRequestSearchTerms } from "@t3tools/shared/threadPullRequests";
++import {
++  threadPullRequestSearchTerms,
++  visibleThreadPullRequests,
++} from "@t3tools/shared/threadPullRequests";
+ import * as React from "react";
+ import { type M, mSource, msg } from "gt-react";
+ import type { MessageResolver } from "../i18n/messages";
+@@ -1004,6 +1007,51 @@ export function useThreadJumpHintsVisible(
+   );
+ }
+ 
++const VIEWED_THREAD_WINDOW_MS = 48 * 60 * 60 * 1000;
++
++/** Expire only confirmed, read completions. Incomplete state stays visible. */
++export function viewedThreadDeadline(thread: SidebarThreadSummary): number {
++  const run = thread.latestRun;
++  const completed = toSortableTimestamp(run?.completedAt ?? undefined);
++  const visited = toSortableTimestamp(thread.lastVisitedAt ?? undefined);
++  const wake = toSortableTimestamp(thread.snoozedUntil ?? undefined) ?? 0;
++  const links = visibleThreadPullRequests(thread.pullRequests);
++  if (
++    run?.status !== "completed" ||
++    completed === null ||
++    visited === null ||
++    visited < Math.max(completed, wake) ||
++    thread.pinnedAt != null ||
++    thread.autoSettleDisabledAt != null ||
++    resolveThreadListStatus(thread) !== "ready" ||
++    thread.runtime?.lastError ||
++    thread.blockedOnThreadWait ||
++    thread.hasActionableProposedPlan ||
++    (thread.runningSubagentCount ?? 0) > 0 ||
++    thread.pendingBackgroundTasks.length > 0 ||
++    thread.limitRecovery != null ||
++    (thread.goal != null && thread.goal.status !== "complete") ||
++    links.some(
++      (link) => link.snapshot == null || link.snapshot.state === "open" || link.watch != null,
++    ) ||
++    (thread.pullRequests.length === 0 && thread.linkedPullRequest != null) ||
++    (thread.branchPullRequest != null &&
++      !links.some((link) => link.url === thread.branchPullRequest?.url))
++  ) {
++    return Number.POSITIVE_INFINITY;
++  }
++  return (
++    Math.max(
++      completed,
++      wake,
++      toSortableTimestamp(thread.createdAt) ?? 0,
++      toSortableTimestamp(thread.updatedAt) ?? Number.POSITIVE_INFINITY,
++      toSortableTimestamp(thread.latestUserMessageAt ?? undefined) ?? 0,
++      toSortableTimestamp(thread.unsettledAt ?? undefined) ?? 0,
++    ) + VIEWED_THREAD_WINDOW_MS
++  );
++}
++
+ export function resolveThreadLastVisitedAt(
+   serverLastVisitedAt: string | null | undefined,
+   localLastVisitedAt: string | undefined,
+diff --git a/apps/web/src/components/Sidebar.search.browser.test.tsx b/apps/web/src/components/Sidebar.search.browser.test.tsx
+index 3bf7155a..e1f43088 100644
+--- a/apps/web/src/components/Sidebar.search.browser.test.tsx
++++ b/apps/web/src/components/Sidebar.search.browser.test.tsx
+@@ -163,6 +163,11 @@ it("widens the header icon buttons' touch targets without covering each other",
+   const newThread = page.getByRole("button", { name: "New thread" }).element();
+   const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("button");
+   const box = newThread.getBoundingClientRect();
++  const recent = page.getByRole("button", { name: "Hide viewed threads after 48 hours" }).element();
++  const filterBox = recent.getBoundingClientRect();
++  expect(hit(filterBox.left + filterBox.width / 2, filterBox.top + filterBox.height / 2)).toBe(
++    recent,
++  );
+   expect(hit(box.left + box.width / 2, box.bottom + 8)).toBe(newThread);
+   const edge = projects.getBoundingClientRect();
+   expect(hit(edge.right - 2, edge.top + edge.height / 2)).toBe(projects);
+diff --git a/apps/web/src/components/Sidebar.shortcuts.browser.test.tsx b/apps/web/src/components/Sidebar.shortcuts.browser.test.tsx
+index c313b041..5b510b6e 100644
+--- a/apps/web/src/components/Sidebar.shortcuts.browser.test.tsx
++++ b/apps/web/src/components/Sidebar.shortcuts.browser.test.tsx
+@@ -1,4 +1,5 @@
+ import type * as Context from "effect/Context";
++import * as DateTime from "effect/DateTime";
+ import { expect, it, vi } from "vite-plus/test";
+ import { page, userEvent } from "vite-plus/test/browser";
+ 
+@@ -40,6 +41,10 @@ it("keeps custom thread shortcuts working after the composer takes focus", async
+   const second = threadWithHistory("thread-b", 1);
+   const third = threadWithHistory("thread-c", 1);
+   const threads = [first, second, third];
++  // Keep all three read fixtures inside the default 48-hour window.
++  using _now = vi
++    .spyOn(Date, "now")
++    .mockReturnValue(DateTime.toEpochMillis(first.runs[0]!.requestedAt));
+   using _environment = installFakeEnvironment(threads);
+   using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+   await page.viewport(1400, 900);
+diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
+index 8f49dddb..bd62d87e 100644
+--- a/apps/web/src/components/Sidebar.tsx
++++ b/apps/web/src/components/Sidebar.tsx
+@@ -153,6 +153,7 @@ import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib
+ import { readNewThreadProjectRef } from "../lib/newThreadProject";
+ import { useClientSettings } from "../hooks/useSettings";
+ import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
++import { useNowAfterDeadlines } from "../hooks/useDeadline";
+ import { useLocalStorage } from "../hooks/useLocalStorage";
+ import {
+   useEnvironmentIdentities,
+@@ -210,6 +211,7 @@ import { popOutThread } from "../threadPopoutActions";
+ import {
+   applySidebarThreadDrop,
+   groupSidebarThreadsByProject,
++  viewedThreadDeadline,
+   sidebarFolderExpansionKeys,
+   buildBulkTitleRegenerationContextMenuItem,
+   buildBulkUnpinContextMenuItem,
+@@ -286,6 +288,7 @@ import {
+   DraftId,
+   useComposerDraftStore,
+   usePromotingDraftThreadKeys,
++  useUnsentDraftThreadKeys,
+ } from "../composerDraftStore";
+ import { useComposerHandleContext } from "../composerHandleContext";
+ import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
+@@ -616,8 +619,41 @@ function useSidebarThreads(input: {
+     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
+   });
+ 
+-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
+-    partition;
++  const { workingThreads, snoozedThreads, settledThreads } = partition;
++  // Limit just the active rows. Search, the board and the other shelves use the full list.
++  const [hideOlder, setHideOlder] = useLocalStorage(
++    "t3code:sidebar:hide-viewed-48h",
++    true,
++    Schema.Boolean,
++  );
++  const unsentDraftKeys = useUnsentDraftThreadKeys();
++  const deadlines = new Map<EnvironmentThreadShell, number>();
++  if (hideOlder) {
++    // Unpinned siblings can be listed in Pinned alongside their group.
++    for (const list of [partition.pinnedThreads, partition.activeThreads]) {
++      for (const thread of list) {
++        const key = threadShellKey(thread);
++        if (key === routeRowThreadKey || key === optimisticDrop?.key || unsentDraftKeys.has(key))
++          continue;
++        const deadline = viewedThreadDeadline(thread);
++        if (Number.isFinite(deadline)) deadlines.set(thread, deadline);
++      }
++    }
++  }
++  const nowMs = useNowAfterDeadlines([...deadlines.values()]);
++  const visible = (thread: EnvironmentThreadShell) =>
++    (deadlines.get(thread) ?? Number.POSITIVE_INFINITY) > nowMs;
++  const pinnedThreads = hideOlder
++    ? partition.pinnedThreads.filter(visible)
++    : partition.pinnedThreads;
++  const activeThreads = hideOlder
++    ? partition.activeThreads.filter(visible)
++    : partition.activeThreads;
++  const hiddenOlderCount =
++    partition.pinnedThreads.length +
++    partition.activeThreads.length -
++    pinnedThreads.length -
++    activeThreads.length;
+   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
+   const olderSettledShelf = useOlderSettledShelf({
+     scopes: resolveOlderSettledScopes({
+@@ -699,14 +735,19 @@ function useSidebarThreads(input: {
+   }
+   return {
+     ...partition,
++    pinnedThreads,
++    activeThreads,
++    hideOlder,
++    hiddenOlderCount,
++    toggleOlder: () => setHideOlder((value) => !value),
+     workingShelfEnabled,
+     threads,
+     searchableThreads:
+       optimisticDrop === null
+         ? partition.searchableThreads
+         : [
+-            ...pinnedThreads,
+-            ...activeThreads,
++            ...partition.pinnedThreads,
++            ...partition.activeThreads,
+             ...workingThreads,
+             ...snoozedThreads,
+             ...settledThreads,
+@@ -1488,6 +1529,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     pinnedThreads,
+     draggableThreadKeys,
+     activeThreads,
++    hideOlder,
++    hiddenOlderCount,
++    toggleOlder,
+     workingThreads,
+     snoozedThreads,
+     settledThreads,
+@@ -2518,7 +2562,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     !hasProjectFolders &&
+     pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
+       0 &&
+-    (settledCount === 0 || scopedProjectGroups.length > 0);
++    (settledCount === 0 || scopedProjectGroups.length > 0 || hiddenOlderCount > 0);
+   const showEmptyState = useComposerDraftStore(
+     (store) =>
+       canShowEmptyState &&
+@@ -3843,6 +3887,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+           >
+             <SidebarThreadHeader
+               hasProjects={projects.length > 0 || excludedIds.length > 0}
++              hideOlder={hideOlder}
++              hiddenOlderCount={hiddenOlderCount}
++              onToggleOlder={() => {
++                toggleOlder();
++                scrollSidebarToTop(sidebarContentRef.current);
++              }}
+               tagFilter={
+                 sidebarTag === null ? null : (
+                   <ThreadTagChip
+@@ -4001,7 +4051,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
+           {showEmptyState ? (
+             <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
+-              {projects.length === 0 ? (
++              {hiddenOlderCount > 0 ? (
++                <button
++                  type="button"
++                  onClick={toggleOlder}
++                  className="cursor-pointer rounded-md px-2 py-1 text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
++                >
++                  <T>Show older threads</T>
++                </button>
++              ) : projects.length === 0 ? (
+                 <>
+                   <span>
+                     <T>No projects yet</T>
+diff --git a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
+index 5c931bc2..b8d90e43 100644
+--- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
++++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
+@@ -1,5 +1,5 @@
+ import { useGT } from "gt-react";
+-import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
++import { Clock3Icon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+ import {
+   type ComponentProps,
+   type KeyboardEvent as ReactKeyboardEvent,
+@@ -23,6 +23,9 @@ import {
+ 
+ export interface SidebarThreadHeaderProps {
+   hasProjects: boolean;
++  hideOlder: boolean;
++  hiddenOlderCount: number;
++  onToggleOlder: () => void;
+   projectScope: ReactNode;
+   /** The active tag filter, shown before the project scope. */
+   tagFilter?: ReactNode;
+@@ -44,6 +47,9 @@ export interface SidebarThreadHeaderProps {
+ 
+ export function SidebarThreadHeader({
+   hasProjects,
++  hideOlder,
++  hiddenOlderCount,
++  onToggleOlder,
+   projectScope,
+   tagFilter,
+   onNewThread,
+@@ -68,7 +74,7 @@ export function SidebarThreadHeader({
+ 
+   return (
+     <div className="flex flex-col">
+-      <div className="isolate flex items-center gap-1">
++      <div className="isolate z-10 flex items-center gap-1">
+         <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
+           <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
+           <SidebarSearchInput
+@@ -123,7 +129,34 @@ export function SidebarThreadHeader({
+           </SidebarHeaderIconButton>
+         </div>
+       </div>
+-      <SidebarKanbanEntry />
++      <div className="flex min-w-0 items-center gap-1 not-pointer-fine:mt-1.5">
++        <div className="min-w-0 flex-1">
++          <SidebarKanbanEntry />
++        </div>
++        {!isSearching ? (
++          <SharedTooltipTrigger
++            label={
++              hideOlder
++                ? gt`Show all threads (${{ count: hiddenOlderCount }} hidden after 48 hours)`
++                : gt`Hide viewed threads after 48 hours`
++            }
++            render={
++              <Button
++                type="button"
++                size="xs"
++                variant={hideOlder ? "secondary" : "ghost-muted"}
++                aria-label={gt`Hide viewed threads after 48 hours`}
++                aria-pressed={hideOlder}
++                onClick={onToggleOlder}
++                className="mt-1.5 h-8 w-14 shrink-0 sm:h-8"
++              />
++            }
++          >
++            <Clock3Icon className="size-3.5" />
++            {hideOlder ? gt`48h` : gt`All`}
++          </SharedTooltipTrigger>
++        ) : null}
++      </div>
+     </div>
+   );
+ }
+diff --git a/apps/web/src/composerDraftStore.ts b/apps/web/src/composerDraftStore.ts
+index 73302aef..eb5951b1 100644
+--- a/apps/web/src/composerDraftStore.ts
++++ b/apps/web/src/composerDraftStore.ts
+@@ -5265,6 +5265,10 @@ useComposerDraftStore.subscribe((next, previous) => {
+   }
+ });
+ 
++export function useUnsentDraftThreadKeys(): ReadonlySet<string> {
++  return useUnsentDraftKeysStore((state) => state.keys);
++}
++
+ export function useThreadHasUnsentDraft(threadRef: ScopedThreadRef | null): boolean {
+   const key = threadRef === null ? null : scopedThreadKey(threadRef);
+   return useUnsentDraftKeysStore((state) => (key === null ? false : state.keys.has(key)));

@@ -1,5 +1,6 @@
 /* oxlint-disable t3code/no-untranslated-copy -- personal Chinese kanban fork */
-import type { EnvironmentId, ModelSelection, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { FolderIcon, GitBranchIcon, ListPlusIcon, SendHorizontalIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 

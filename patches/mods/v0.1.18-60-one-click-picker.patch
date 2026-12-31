@@ -1,16 +1,17 @@
 diff --git a/apps/web/src/components/ComposerContextPermissions.tsx b/apps/web/src/components/ComposerContextPermissions.tsx
-index b15da421..e0ef178d 100644
+index eb22c7f9..3c073769 100644
 --- a/apps/web/src/components/ComposerContextPermissions.tsx
 +++ b/apps/web/src/components/ComposerContextPermissions.tsx
-@@ -1,6 +1,6 @@
- import type { EnvironmentId, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
+@@ -2,7 +2,7 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+ import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
  import { useAtomValue } from "@effect/atom-react";
 -import { use } from "react";
 +import { use, useRef } from "react";
  import { T, useGT, useMessages } from "gt-react";
  
  import { shortcutLabelForCommand } from "../keybindings";
-@@ -14,7 +14,7 @@ import { primaryServerKeybindingsAtom } from "../state/server";
+@@ -16,7 +16,7 @@ import { primaryServerKeybindingsAtom } from "../state/server";
  import { HiddenThreadContext } from "./chat/backgroundThread";
  import { ComposerControl } from "./chat/ComposerControl";
  import { ComposerPermissionsSection } from "./chat/ComposerFooterControls";
@@ -19,7 +20,7 @@ index b15da421..e0ef178d 100644
  import { useComposerMenuState } from "./chat/useComposerMenuState";
  import {
    resolveCompatibleRuntimeMode,
-@@ -53,15 +53,21 @@ export function ComposerContextPermissions(props: {
+@@ -55,15 +55,21 @@ export function ComposerContextPermissions(props: {
    );
    const composerMenuProps = useComposerMenuProps();
    const [open, setOpen] = useComposerMenuState(use(HiddenThreadContext));
@@ -42,7 +43,7 @@ index b15da421..e0ef178d 100644
                  size="xs"
                  className="ms-auto min-w-0 shrink-0"
                  aria-label={gt`Permissions: ${{ label }}`}
-@@ -80,7 +86,7 @@ export function ComposerContextPermissions(props: {
+@@ -82,7 +88,7 @@ export function ComposerContextPermissions(props: {
          <Icon aria-hidden="true" className="size-3" />
          <ComposerContextLabel>{label}</ComposerContextLabel>
        </SharedTooltipTrigger>
@@ -52,7 +53,7 @@ index b15da421..e0ef178d 100644
            <ComposerPermissionsSection
              runtimeMode={mode}
 diff --git a/apps/web/src/components/chat/CompactComposerControlsMenu.tsx b/apps/web/src/components/chat/CompactComposerControlsMenu.tsx
-index ef7bcf0a..3b5d156a 100644
+index 6df15ada..61b61ae3 100644
 --- a/apps/web/src/components/chat/CompactComposerControlsMenu.tsx
 +++ b/apps/web/src/components/chat/CompactComposerControlsMenu.tsx
 @@ -4,7 +4,7 @@ import { memo, useRef } from "react";
@@ -83,10 +84,10 @@ index ef7bcf0a..3b5d156a 100644
            <ComposerPermissionsSection
              runtimeMode={props.runtimeMode}
 diff --git a/apps/web/src/components/chat/ComposerControlsBar.tsx b/apps/web/src/components/chat/ComposerControlsBar.tsx
-index a155da88..2ebf613d 100644
+index 4eb5246d..4b443c52 100644
 --- a/apps/web/src/components/chat/ComposerControlsBar.tsx
 +++ b/apps/web/src/components/chat/ComposerControlsBar.tsx
-@@ -25,9 +25,10 @@ import { resolveComposerTraitsInput } from "./composerProviderState";
+@@ -22,9 +22,10 @@ import { resolveComposerTraitsInput } from "./composerProviderState";
  import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
  import { useStableCallback } from "../../hooks/useStableCallback";
  import {
@@ -98,7 +99,7 @@ index a155da88..2ebf613d 100644
  } from "./ComposerModelEffort";
  import type { useComposerProviderModel } from "./useComposerProviderModel";
  import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
-@@ -186,7 +187,7 @@ export function ComposerControlsBar(props: {
+@@ -183,7 +184,7 @@ export function ComposerControlsBar(props: {
        ]
      : [];
    // Its own element, so typing (which rebuilds the controls around it) leaves it cached.
@@ -107,7 +108,7 @@ index a155da88..2ebf613d 100644
      <ComposerModelPicker
        environmentId={environmentId}
        workspaceCwd={props.workspaceCwd}
-@@ -226,7 +227,7 @@ export function ComposerControlsBar(props: {
+@@ -223,7 +224,7 @@ export function ComposerControlsBar(props: {
        triggerShortcuts={
          pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
        }
@@ -116,7 +117,7 @@ index a155da88..2ebf613d 100644
        footer={
          <ComposerPickerFooter
            traits={traitsInput}
-@@ -251,6 +252,13 @@ export function ComposerControlsBar(props: {
+@@ -248,6 +249,13 @@ export function ComposerControlsBar(props: {
        {...(onAddProvider ? { onAddProvider } : {})}
      />
    );
@@ -131,12 +132,12 @@ index a155da88..2ebf613d 100644
      <ComposerControl
        type="button"
 diff --git a/apps/web/src/components/chat/ComposerFooterControls.tsx b/apps/web/src/components/chat/ComposerFooterControls.tsx
-index 643216ee..aef8fc0a 100644
+index 190a1e1b..f0ddbde6 100644
 --- a/apps/web/src/components/chat/ComposerFooterControls.tsx
 +++ b/apps/web/src/components/chat/ComposerFooterControls.tsx
-@@ -1,17 +1,17 @@
- import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
- import { createModelSelection } from "@t3tools/shared/model";
+@@ -3,18 +3,18 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+ import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+ import { createModelSelection, normalizeSelectionOptions } from "@t3tools/shared/model";
  import { T, useGT, useMessages } from "gt-react";
 -import { type ComponentProps, memo, use, useId, useRef, useState } from "react";
 +import { type ComponentProps, memo, use, useRef } from "react";
@@ -150,12 +151,13 @@ index 643216ee..aef8fc0a 100644
  import { ComposerPrimaryActions, type ComposerStopHandle } from "./ComposerPrimaryActions";
  import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
  import { ProviderModelPicker } from "./ProviderModelPicker";
+ import { rememberedModelOptions } from "./useComposerSelection";
  import { resolveRuntimeModeOption } from "./runtimeModeConfig";
 +import { StepSlider } from "./StepSlider";
  import { useComposerMenuState } from "./useComposerMenuState";
  import {
    RuntimeModeLimitsTargetContext,
-@@ -47,9 +47,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+@@ -50,9 +50,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
      <Menu
        open={open}
        onOpenChange={setOpen}
@@ -166,7 +168,7 @@ index 643216ee..aef8fc0a 100644
      >
        <Tooltip>
          <TooltipTrigger
-@@ -83,7 +81,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+@@ -86,7 +84,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
          </TooltipTrigger>
          <TooltipPopup side="top">{permissionsTooltip}</TooltipPopup>
        </Tooltip>
@@ -175,7 +177,7 @@ index 643216ee..aef8fc0a 100644
          <ComposerPermissionsSection
            runtimeMode={props.runtimeMode}
            runtimeModeOptions={props.runtimeModeOptions}
-@@ -97,10 +95,9 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
+@@ -100,10 +98,9 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
  });
  
  /**
@@ -189,7 +191,7 @@ index 643216ee..aef8fc0a 100644
   */
  export function ComposerPermissionsSection(props: {
    runtimeMode: RuntimeMode;
-@@ -108,14 +105,6 @@ export function ComposerPermissionsSection(props: {
+@@ -111,14 +108,6 @@ export function ComposerPermissionsSection(props: {
    onRuntimeModeChange: (mode: RuntimeMode) => void;
  }) {
    const gt = useGT();
@@ -204,7 +206,7 @@ index 643216ee..aef8fc0a 100644
    // Mounted only while a picker is open, so this asks the server again each time one opens.
    useProviderRuntimeModeLimits(use(RuntimeModeLimitsTargetContext), "picker");
    return (
-@@ -123,72 +112,40 @@ export function ComposerPermissionsSection(props: {
+@@ -126,72 +115,40 @@ export function ComposerPermissionsSection(props: {
        <div className="font-medium text-muted-foreground text-xs">
          <T>Permissions</T>
        </div>
@@ -307,16 +309,14 @@ index 643216ee..aef8fc0a 100644
    );
  }
 diff --git a/apps/web/src/components/chat/ComposerModelEffort.browser.test.tsx b/apps/web/src/components/chat/ComposerModelEffort.browser.test.tsx
-index a5cdae8c..cc9c26a5 100644
+index 333fe517..43d16885 100644
 --- a/apps/web/src/components/chat/ComposerModelEffort.browser.test.tsx
 +++ b/apps/web/src/components/chat/ComposerModelEffort.browser.test.tsx
-@@ -2,20 +2,23 @@ import {
-   ProviderDriverKind,
-   ProviderInstanceId,
-   type ProviderOptionSelection,
-+  type RuntimeMode,
-   type ServerProviderModel,
- } from "@t3tools/contracts";
+@@ -1,18 +1,21 @@
+ import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
++import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+ import type { ServerProviderModel } from "@t3tools/contracts/server";
  import { createModelCapabilities } from "@t3tools/shared/model";
  import { useState } from "react";
 -import { createPortal } from "react-dom";
@@ -339,7 +339,7 @@ index a5cdae8c..cc9c26a5 100644
  import type { TraitsSelectionInput } from "./TraitsPicker";
  
  // Shaped like Devin over ACP: its session mode comes first, and its reasoning id is its own.
-@@ -65,60 +68,113 @@ const models: ReadonlyArray<ServerProviderModel> = [
+@@ -62,60 +65,113 @@ const models: ReadonlyArray<ServerProviderModel> = [
    },
  ];
  
@@ -480,7 +480,7 @@ index a5cdae8c..cc9c26a5 100644
  
    await userEvent.click(screen.getByRole("button", { name: "Session Mode: Bypass Permissions" }));
    await userEvent.click(page.getByRole("menuitemradio", { name: "Plan" }));
-@@ -128,43 +184,19 @@ it("draws an agent's reasoning as bars and keeps its mode out of the levels", as
+@@ -125,43 +181,19 @@ it("draws an agent's reasoning as bars and keeps its mode out of the levels", as
    await expect.element(page.getByRole("menuitemradio")).not.toBeInTheDocument();
  });
  
@@ -538,10 +538,10 @@ index a5cdae8c..cc9c26a5 100644
 +    .toHaveTextContent("CyberDaybreak Blue");
  });
 diff --git a/apps/web/src/components/chat/ComposerModelEffort.tsx b/apps/web/src/components/chat/ComposerModelEffort.tsx
-index 8c71d448..281297a7 100644
+index b6e0bb6a..26a822e2 100644
 --- a/apps/web/src/components/chat/ComposerModelEffort.tsx
 +++ b/apps/web/src/components/chat/ComposerModelEffort.tsx
-@@ -2,32 +2,57 @@ import {
+@@ -2,34 +2,59 @@ import {
    buildTraitsTriggerDisplay,
    getDescriptorStringValue,
    isReasoningControl,
@@ -549,8 +549,9 @@ index 8c71d448..281297a7 100644
    selectableProviderOptionChoices,
    serviceTierSpeed,
  } from "@t3tools/client-runtime/model-traits";
--import type { ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
-+import type { ProviderInstanceId, ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
+ import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
++import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+ import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
  import type { EffortDisplay } from "@t3tools/contracts/settings";
 -import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
 +import {
@@ -579,6 +580,7 @@ index 8c71d448..281297a7 100644
  
 +import { useComposerDraftStore } from "~/composerDraftStore";
  import type { MessageResolver } from "~/i18n/messages";
+-import { surfaceShortcutKey } from "~/lib/surfaceShortcutKey";
 +import type { ProviderInstanceEntry } from "~/providerInstances";
 +import { getProviderModelCapabilities } from "~/providerModels";
  import { cn } from "~/lib/utils";
@@ -605,7 +607,7 @@ index 8c71d448..281297a7 100644
  import {
    getTraitsSectionVisibility,
    type TraitsSelectionInput,
-@@ -39,41 +64,40 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+@@ -41,41 +66,40 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
  type SelectDescriptor = Extract<ProviderOptionDescriptor, { type: "select" }>;
  type BooleanDescriptor = Extract<ProviderOptionDescriptor, { type: "boolean" }>;
  
@@ -660,7 +662,7 @@ index 8c71d448..281297a7 100644
    ];
    const effort = controls.find((control) => isReasoningControl(control.descriptor)) ?? null;
    return { effort, others: controls.filter((control) => control !== effort) };
-@@ -108,9 +132,9 @@ export function describeComposerEffort(
+@@ -110,9 +134,9 @@ export function describeComposerEffort(
      },
      resolve,
    );
@@ -672,7 +674,7 @@ index 8c71d448..281297a7 100644
        ?.descriptor ?? null;
    const ultrathink = visibility.ultrathinkPromptControlled && reasoning === primary;
    const glyph =
-@@ -184,503 +208,355 @@ export function describeComposerEffort(
+@@ -186,508 +210,355 @@ export function describeComposerEffort(
    };
  }
  
@@ -778,11 +780,14 @@ index 8c71d448..281297a7 100644
 +    </div>
    );
 -  const index = rows.findIndex((row) => row === event.currentTarget.ownerDocument.activeElement);
+-  const nextLevel = (key: string) =>
+-    [...rows.slice(index + 1), ...rows.slice(0, index + 1)].find((row) =>
+-      row.dataset.effortLevel?.toLowerCase().startsWith(key.toLowerCase()),
+-    );
+-  // The typed letter goes first, so a translated level is found by its own first letter.
 -  const next = arrow
 -    ? rows[Math.min(rows.length - 1, Math.max(0, index + (event.key === "ArrowDown" ? 1 : -1)))]
--    : [...rows.slice(index + 1), ...rows.slice(0, index + 1)].find((row) =>
--        row.dataset.effortLevel?.toLowerCase().startsWith(event.key.toLowerCase()),
--      );
+-    : (nextLevel(event.key) ?? nextLevel(surfaceShortcutKey(event.nativeEvent) ?? event.key));
 -  if (!next) return;
 -  event.preventDefault();
 -  event.stopPropagation();
@@ -886,15 +891,6 @@ index 8c71d448..281297a7 100644
 +        toneAt={heatColor}
 +        onChange={(id) => traits.changeBoolean(descriptor.id, id === "on")}
 +      />
-+    );
-+  }
-+  const { descriptor } = effort;
-+  const choices = selectableProviderOptionChoices(descriptor);
-+  if (choices.length < 2) {
-+    return choices[0] ? (
-+      <div className="px-0.5 text-muted-foreground text-xs">{choices[0].label}</div>
-+    ) : (
-+      <NoEffortRow />
      );
    }
 -  const { locked } = props;
@@ -902,6 +898,15 @@ index 8c71d448..281297a7 100644
 -  const choices = selectableProviderOptionChoices(control.descriptor);
 -  // An "Ultrathink:" prefix selects a level the column does not offer.
 -  const shown = choices.some((option) => option.id === value);
++  const { descriptor } = effort;
++  const choices = selectableProviderOptionChoices(descriptor);
++  if (choices.length < 2) {
++    return choices[0] ? (
++      <div className="px-0.5 text-muted-foreground text-xs">{choices[0].label}</div>
++    ) : (
++      <NoEffortRow />
++    );
++  }
 +  const value = traits.selectValue(descriptor);
 +  const locked =
 +    descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
@@ -1040,9 +1045,11 @@ index 8c71d448..281297a7 100644
 -            <MenuRadioItem key={choice.id} value={choice.id} closeOnClick>
 -              <span className="flex items-center gap-3">
 -                <span className="flex min-w-0 flex-1 flex-col">
--                  <span className="truncate">{choice.label}</span>
+-                  <span dir="auto" className="truncate">
+-                    {choice.label}
+-                  </span>
 -                  {choice.description ? (
--                    <span className="line-clamp-2 text-muted-foreground text-xs">
+-                    <span dir="auto" className="line-clamp-2 text-muted-foreground text-xs">
 -                      {choice.description}
 -                    </span>
 -                  ) : null}
@@ -1077,13 +1084,7 @@ index 8c71d448..281297a7 100644
 +      <StepSlider
          label={descriptor.label}
 -        value={checked ? gt({ context: "option state" })`On` : gt({ context: "option state" })`Off`}
-+        choices={choices}
-+        value={value}
-+        offScaleLabel={descriptor.options.find((option) => option.id === value)?.label}
-+        disabled={locked}
-+        toneAt={heatColor}
-+        onChange={(id) => traits.changeSelect(descriptor, id)}
-       />
+-      />
 -      <Switch
 -        size="sm"
 -        checked={checked}
@@ -1091,7 +1092,13 @@ index 8c71d448..281297a7 100644
 -        aria-label={descriptor.label}
 -        data-effort-row
 -        tabIndex={props.tabStop ? 0 : -1}
--      />
++        choices={choices}
++        value={value}
++        offScaleLabel={descriptor.options.find((option) => option.id === value)?.label}
++        disabled={locked}
++        toneAt={heatColor}
++        onChange={(id) => traits.changeSelect(descriptor, id)}
+       />
 -    </label>
 -  );
 -}
@@ -1124,14 +1131,14 @@ index 8c71d448..281297a7 100644
 -      {/* Matches the search row's box, so one rule runs across the top of the popup. */}
 -      <div className="shrink-0 px-3 pt-2.5">
 -        <div className="flex h-8.25 -translate-y-px items-center gap-2 border-b border-border/70 pb-1.5 text-sm">
--          <span className="text-muted-foreground">
+-          <span dir="auto" className="max-w-2/3 shrink-0 truncate text-muted-foreground">
 -            {controls?.effort?.descriptor.label ??
 -              (controls?.others.length
 -                ? gt({ context: "heading for model options" })`Options`
 -                : gt({ context: "heading for reasoning effort levels" })`Effort`)}
 -          </span>
 -          {visibility?.modelIsUnavailable ? null : (
--            <span className="ms-auto min-w-0 truncate text-muted-foreground text-xs">
+-            <span className="ms-auto min-w-0 truncate text-muted-foreground">
 -              {picker.modelLabel}
 -            </span>
 -          )}
@@ -1461,7 +1468,7 @@ index 8c71d448..281297a7 100644
    );
  }
  
-@@ -701,7 +577,7 @@ function PermissionsMenu(props: {
+@@ -708,7 +579,7 @@ function PermissionsMenu(props: {
        open={menuOpen}
        onOpenChange={setMenuOpen}
        onOpenChangeComplete={(open) => {
@@ -1470,7 +1477,7 @@ index 8c71d448..281297a7 100644
        }}
      >
        <MenuTrigger
-@@ -711,17 +587,21 @@ function PermissionsMenu(props: {
+@@ -718,17 +589,21 @@ function PermissionsMenu(props: {
              type="button"
              data-composer-permissions-trigger
              aria-label={gt`Permissions: ${{ mode: current.label }}`}
@@ -1494,7 +1501,7 @@ index 8c71d448..281297a7 100644
          {...composerFloatingLayerProps}
          onBlur={(event) => {
            // Base UI skips focus-out dismissal when focus returns to the pre-open trigger.
-@@ -752,7 +632,7 @@ function PermissionsMenu(props: {
+@@ -759,7 +634,7 @@ function PermissionsMenu(props: {
    );
  }
  
@@ -1503,7 +1510,7 @@ index 8c71d448..281297a7 100644
  export function ComposerPickerFooter(props: {
    traits: TraitsSelectionInput | null;
    runtimeMode: RuntimeMode;
-@@ -760,9 +640,15 @@ export function ComposerPickerFooter(props: {
+@@ -767,9 +642,15 @@ export function ComposerPickerFooter(props: {
    onRuntimeModeChange: (mode: RuntimeMode) => void;
  }) {
    return (
@@ -1522,7 +1529,7 @@ index 8c71d448..281297a7 100644
        <PermissionsMenu
          runtimeMode={props.runtimeMode}
          options={props.runtimeModeOptions}
-@@ -771,3 +657,113 @@ export function ComposerPickerFooter(props: {
+@@ -778,3 +659,113 @@ export function ComposerPickerFooter(props: {
      </div>
    );
  }
@@ -1637,11 +1644,11 @@ index 8c71d448..281297a7 100644
 +  );
 +}
 diff --git a/apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx b/apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx
-index f611af33..cdd1566b 100644
+index 1c9b0d39..4d0540d6 100644
 --- a/apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx
 +++ b/apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx
 @@ -1,19 +1,12 @@
- import { type RuntimeMode } from "@t3tools/contracts";
+ import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
  import { useRef, useState } from "react";
 -import { createPortal } from "react-dom";
 -import { expect, it, vi } from "vite-plus/test";
@@ -1794,18 +1801,18 @@ index f611af33..cdd1566b 100644
 +    .toHaveFocus();
  });
 diff --git a/apps/web/src/components/chat/ModelListRow.tsx b/apps/web/src/components/chat/ModelListRow.tsx
-index b73b3430..981b3493 100644
+index b1df47d5..0d039690 100644
 --- a/apps/web/src/components/chat/ModelListRow.tsx
 +++ b/apps/web/src/components/chat/ModelListRow.tsx
 @@ -1,6 +1,6 @@
- import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contracts";
+ import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
  import { T, useGT } from "gt-react";
 -import { memo } from "react";
 +import { memo, useState } from "react";
  import { CheckIcon, StarIcon } from "lucide-react";
  import { getDisplayModelName } from "./providerIconUtils";
  import { ComboboxItem } from "../ui/combobox";
-@@ -11,6 +11,68 @@ import { cn } from "~/lib/utils";
+@@ -12,6 +12,68 @@ import { textDirection } from "~/textDirection";
  import { modelPickerModelKey } from "./modelPickerKeys";
  import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
  import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -1874,7 +1881,7 @@ index b73b3430..981b3493 100644
  
  export const ModelListRow = memo(function ModelListRow(props: {
    index: number;
-@@ -35,6 +97,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
+@@ -37,6 +99,9 @@ export const ModelListRow = memo(function ModelListRow(props: {
    jumpLabel?: string | null;
    disabledReason?: string | null;
    onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
@@ -1884,7 +1891,7 @@ index b73b3430..981b3493 100644
  }) {
    const gt = useGT();
    const model = {
-@@ -105,6 +170,22 @@ export const ModelListRow = memo(function ModelListRow(props: {
+@@ -117,6 +182,22 @@ export const ModelListRow = memo(function ModelListRow(props: {
        </div>
  
        <div className="flex shrink-0 items-center gap-1.5">
@@ -1907,7 +1914,7 @@ index b73b3430..981b3493 100644
          <SharedTooltipTrigger
            render={
              <Button
-@@ -133,7 +214,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
+@@ -145,7 +226,6 @@ export const ModelListRow = memo(function ModelListRow(props: {
            label={props.isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
            align="center"
          />
@@ -1916,10 +1923,10 @@ index b73b3430..981b3493 100644
      </ComboboxItem>
    );
 diff --git a/apps/web/src/components/chat/ModelPickerContent.tsx b/apps/web/src/components/chat/ModelPickerContent.tsx
-index 14acff60..31330519 100644
+index e7dcc286..bc00ab32 100644
 --- a/apps/web/src/components/chat/ModelPickerContent.tsx
 +++ b/apps/web/src/components/chat/ModelPickerContent.tsx
-@@ -18,7 +18,9 @@ import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubPro
+@@ -17,7 +17,9 @@ import { groupModelsBySubProvider } from "@t3tools/client-runtime/providerSubPro
  import { useNavigate } from "@tanstack/react-router";
  import { LegendList, type LegendListRef } from "@legendapp/list/react";
  import {
@@ -1929,7 +1936,17 @@ index 14acff60..31330519 100644
    useState,
    useEffect,
    useEffectEvent,
-@@ -80,6 +82,18 @@ import { useQuietThreadShells } from "../../state/entities";
+@@ -74,11 +76,27 @@ import {
+   shouldShowInstanceBadge,
+   type ProviderInstanceEntry,
+ } from "../../providerInstances";
+-import { providerModelKey, recentModelRanks, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
++import {
++  providerModelKey,
++  recentModelRanks,
++  sortProviderModelItems,
++} from "@t3tools/client-runtime/model-ordering";
+ import { useQuietThreadShells } from "../../state/entities";
  import { useNowMinute } from "../../hooks/useNowMinute";
  import { hasRuntimeModelCatalog } from "../../providerModels";
  
@@ -1948,7 +1965,7 @@ index 14acff60..31330519 100644
  type ModelPickerItem = {
    slug: string;
    name: string;
-@@ -182,6 +196,7 @@ const MODEL_LIST_ESTIMATED_ITEM_SIZE = 32;
+@@ -182,6 +200,7 @@ const MODEL_LIST_ESTIMATED_ITEM_SIZE = 32;
  const ROW_UNITS = 8;
  const ROW_SEPARATOR_UNITS = 0.5;
  const LIST_CHROME_UNITS = 15.5;
@@ -1956,7 +1973,7 @@ index 14acff60..31330519 100644
  
  function ModelListSeparator() {
    return <div className="h-0.5" />;
-@@ -370,10 +385,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -370,10 +389,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
    onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
    /** The owning popup moves focus here when it opens (its `initialFocus`). */
    searchInputRef: RefObject<HTMLInputElement | null>;
@@ -1968,7 +1985,7 @@ index 14acff60..31330519 100644
    /** Closes the list column, inside the popup's fixed height. */
    listFooter?: ReactNode;
    onAddProvider?: () => void;
-@@ -393,6 +406,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -393,6 +410,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      onOpenProviderSetup,
    } = props;
    const [searchQuery, setSearchQuery] = useState("");
@@ -1976,7 +1993,7 @@ index 14acff60..31330519 100644
    const modelListRef = useRef<LegendListRef | null>(null);
    const pickerContentRef = useRef<HTMLDivElement>(null);
    const view = useOwnerWindow();
-@@ -570,6 +584,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -570,6 +588,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      return resolvedModel;
    };
  
@@ -1990,7 +2007,7 @@ index 14acff60..31330519 100644
    const modelJumpShortcutContext = {
      terminalFocus: false,
      terminalOpen: props.terminalOpen,
-@@ -938,6 +959,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -939,6 +964,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
        ),
    );
    const modelListExtraData = {
@@ -1998,7 +2015,7 @@ index 14acff60..31330519 100644
      badgedInstanceIds,
      badgeTextByInstanceId,
      favoritesSet,
-@@ -1010,8 +1032,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1011,8 +1037,8 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
        <div
          ref={pickerContentRef}
          className={cn(
@@ -2009,7 +2026,7 @@ index 14acff60..31330519 100644
          )}
          // Docked, the popup sets the height; a minimum here would overflow short windows.
          style={
-@@ -1020,31 +1042,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1021,31 +1047,11 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
              : isSearching
                ? { height: searchHeight }
                : {
@@ -2042,7 +2059,7 @@ index 14acff60..31330519 100644
          <Combobox<string, boolean>
            inline
            items={allItemKeys}
-@@ -1091,12 +1093,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1093,12 +1099,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
              }
            }}
          >
@@ -2056,7 +2073,7 @@ index 14acff60..31330519 100644
              <ComboboxSearchInput
                ref={searchInputRef}
                placeholder={gt`Search models...`}
-@@ -1111,55 +1108,44 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1113,55 +1114,44 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                    e.stopPropagation();
                    return;
                  }
@@ -2138,7 +2155,7 @@ index 14acff60..31330519 100644
                    return;
                  }
                  if (e.key === "Enter" && highlightedModelKeyRef.current) {
-@@ -1178,8 +1164,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1180,8 +1170,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                      return;
                    }
                    const model = parseModelPickerModelKey(highlightedModelKeyRef.current);
@@ -2154,7 +2171,7 @@ index 14acff60..31330519 100644
                    }
                    return;
                  }
-@@ -1189,6 +1180,26 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1191,6 +1186,26 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                onTouchStart={(e) => e.stopPropagation()}
              />
  
@@ -2181,7 +2198,7 @@ index 14acff60..31330519 100644
              <ModelPickerList
                listRef={modelListRef}
                itemKeys={filteredItemKeys}
-@@ -1296,6 +1307,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1299,6 +1314,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                        jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}
                        disabledReason={disabledReason}
                        onToggleFavorite={toggleFavorite}
@@ -2195,12 +2212,12 @@ index 14acff60..31330519 100644
                    </>
                  );
 diff --git a/apps/web/src/components/chat/ModelPickerSidebar.tsx b/apps/web/src/components/chat/ModelPickerSidebar.tsx
-index 3a0b4ba9..86627d5d 100644
+index c37fce63..b417cc03 100644
 --- a/apps/web/src/components/chat/ModelPickerSidebar.tsx
 +++ b/apps/web/src/components/chat/ModelPickerSidebar.tsx
 @@ -1,6 +1,6 @@
  import { Toolbar } from "@base-ui/react/toolbar";
- import { type ProviderInstanceId } from "@t3tools/contracts";
+ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 -import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 +import { memo, type Dispatch, type SetStateAction, useState } from "react";
  import { msg, T, useMessages } from "gt-react";
@@ -2381,22 +2398,19 @@ index 3a0b4ba9..86627d5d 100644
                }
              />
 diff --git a/apps/web/src/components/chat/ProviderModelPicker.composition.browser.test.tsx b/apps/web/src/components/chat/ProviderModelPicker.composition.browser.test.tsx
-index e85f738c..7c096771 100644
+index 1d814478..eca425f5 100644
 --- a/apps/web/src/components/chat/ProviderModelPicker.composition.browser.test.tsx
 +++ b/apps/web/src/components/chat/ProviderModelPicker.composition.browser.test.tsx
-@@ -1,8 +1,11 @@
- import {
-   ProviderDriverKind,
-   ProviderInstanceId,
-+  type ProviderOptionSelection,
-   type ResolvedKeybindingsConfig,
-+  type ServerProviderModel,
- } from "@t3tools/contracts";
+@@ -1,5 +1,8 @@
+ import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
++import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
++import type { ServerProviderModel } from "@t3tools/contracts/server";
 +import { createModelCapabilities } from "@t3tools/shared/model";
  import { useState } from "react";
  import { createPortal } from "react-dom";
  import { expect, it, vi } from "vite-plus/test";
-@@ -10,8 +13,10 @@ import { page, userEvent } from "vite-plus/test/browser";
+@@ -7,8 +10,10 @@ import { page, userEvent } from "vite-plus/test/browser";
  
  import { OwnerWindowContext } from "../../lib/ownerWindow";
  import { act, render } from "../../../test/render";
@@ -2407,7 +2421,7 @@ index e85f738c..7c096771 100644
  import { ProviderModelPicker } from "./ProviderModelPicker";
  
  const instanceId = ProviderInstanceId.make("codex");
-@@ -142,3 +147,122 @@ it("locks background scroll on the owning pop-out window instead of the main win
+@@ -139,3 +144,122 @@ it("locks background scroll on the owning pop-out window instead of the main win
    expect(wheel(popout.document.body)).toBe(false);
    expect(popout.document.body.style.overflow).toBe("");
  });
@@ -2531,10 +2545,10 @@ index e85f738c..7c096771 100644
 +  await expect.element(selected).toHaveTextContent("original effort=high");
 +});
 diff --git a/apps/web/src/components/chat/ProviderModelPicker.tsx b/apps/web/src/components/chat/ProviderModelPicker.tsx
-index 6d33b6ab..6be69eab 100644
+index 58a4b760..20361f1d 100644
 --- a/apps/web/src/components/chat/ProviderModelPicker.tsx
 +++ b/apps/web/src/components/chat/ProviderModelPicker.tsx
-@@ -95,8 +95,11 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
+@@ -92,8 +92,11 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
    };
  }
  
@@ -2548,7 +2562,7 @@ index 6d33b6ab..6be69eab 100644
  
  export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    environmentId: EnvironmentId | null;
-@@ -135,10 +138,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -132,10 +135,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    /** Composer shortcuts this trigger answers besides the picker's own. */
    triggerShortcuts?: string;
    /**
@@ -2562,7 +2576,7 @@ index 6d33b6ab..6be69eab 100644
    footer?: ReactNode;
  }) {
    const composerFloatingLayerProps = useComposerMenuProps();
-@@ -167,7 +170,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -164,7 +167,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    // Touch opens on the popup itself so the on-screen keyboard stays down until the search is tapped.
    const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
    const size = props.size ?? "sm";
@@ -2571,7 +2585,7 @@ index 6d33b6ab..6be69eab 100644
  
    const activeEntry =
      props.instanceEntries.find((entry) => entry.instanceId === props.activeInstanceId) ?? null;
-@@ -208,29 +211,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -205,29 +208,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
      }
    };
  
@@ -2606,7 +2620,7 @@ index 6d33b6ab..6be69eab 100644
        return;
      }
      popupRef.current
-@@ -241,12 +228,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -238,12 +225,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    const handleInstanceModelChange = (instanceId: ProviderInstanceId, model: string) => {
      if (props.disabled) return;
      props.onInstanceModelChange(instanceId, model);
@@ -2620,7 +2634,7 @@ index 6d33b6ab..6be69eab 100644
    };
  
    const shortcutLabel = props.keybindings
-@@ -356,7 +338,6 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -353,7 +335,6 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
        {...(docked
          ? {
              docked,
@@ -2628,7 +2642,7 @@ index 6d33b6ab..6be69eab 100644
              // Inside the fixed height, so switching to or from a ChatGPT plan never resizes it.
              ...(props.selectedModels === undefined
                ? { listFooter: <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} /> }
-@@ -496,6 +477,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -493,6 +474,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
          }}
          initialFocus={isCoarsePointer ? popupRef : searchInputRef}
          align={props.popupAlign ?? "start"}
@@ -2636,13 +2650,13 @@ index 6d33b6ab..6be69eab 100644
          // Docked, the popup opens above the composer and slides over it when that space is short,
          // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
          {...(docked
-@@ -505,26 +487,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -502,26 +484,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
          padding="none"
          touchBackdrop
        >
 -        {props.effortColumn ? (
 -          <DockedPickerContext value={{ modelLabel: triggerTitle }}>
--            <div className="flex max-h-(--available-height) flex-col">
+-            <div className="flex max-h-(--available-height) max-w-(--available-width) flex-col">
 -              {/* One fixed height, so a model with more options never resizes the popup. Short
 -                  windows shrink it and keep the footer. */}
 -              <div className="flex h-86.5 min-h-0 max-sm:h-auto max-sm:flex-col">
@@ -2921,10 +2935,10 @@ index c0393edd..99f4606b 100644
  }
  
 diff --git a/apps/web/src/components/chat/runtimeModeConfig.ts b/apps/web/src/components/chat/runtimeModeConfig.ts
-index bc297652..f2257fd8 100644
+index 99bc2961..68831282 100644
 --- a/apps/web/src/components/chat/runtimeModeConfig.ts
 +++ b/apps/web/src/components/chat/runtimeModeConfig.ts
-@@ -19,28 +19,32 @@ import {
+@@ -17,28 +17,32 @@ import {
  
  export const runtimeModeConfig: Record<
    RuntimeMode,
@@ -2958,7 +2972,7 @@ index bc297652..f2257fd8 100644
    },
  };
  
-@@ -106,6 +110,7 @@ export function resolveRuntimeModeOption(
+@@ -104,6 +108,7 @@ export function resolveRuntimeModeOption(
    label: string;
    description: string;
    icon: LucideIcon;
@@ -2967,10 +2981,10 @@ index bc297652..f2257fd8 100644
  } {
    const config = runtimeModeConfig[mode];
 diff --git a/apps/web/src/components/chat/useComposerSend.ts b/apps/web/src/components/chat/useComposerSend.ts
-index 02450ff2..6f524011 100644
+index 3c478d13..1bcd0b9e 100644
 --- a/apps/web/src/components/chat/useComposerSend.ts
 +++ b/apps/web/src/components/chat/useComposerSend.ts
-@@ -830,7 +830,17 @@ export function useComposerSend(input: ComposerSendInput) {
+@@ -846,7 +846,17 @@ export function useComposerSend(input: ComposerSendInput) {
        notifyDirectAnnotationAttached();
        return;
      }
@@ -2990,7 +3004,7 @@ index 02450ff2..6f524011 100644
        (approval) =>
          approval.supportsFeedback && approval.requestId === sendCtx.shownPendingApprovalIds[0],
 diff --git a/apps/web/src/components/ui/menu.tsx b/apps/web/src/components/ui/menu.tsx
-index e2df68ac..24117fe2 100644
+index b17621ac..ebcdf331 100644
 --- a/apps/web/src/components/ui/menu.tsx
 +++ b/apps/web/src/components/ui/menu.tsx
 @@ -36,6 +36,7 @@ function MenuPopup({
@@ -3046,10 +3060,10 @@ index 851b0f5b..626129af 100644
          collisionPadding={variant === "panel" ? 0 : undefined}
          className={cn(
 diff --git a/apps/web/src/composerDraftStore.ts b/apps/web/src/composerDraftStore.ts
-index 58223a07..79cf7718 100644
+index 427f4c63..73302aef 100644
 --- a/apps/web/src/composerDraftStore.ts
 +++ b/apps/web/src/composerDraftStore.ts
-@@ -760,6 +760,12 @@ interface ComposerDraftStoreState {
+@@ -773,6 +773,12 @@ interface ComposerDraftStoreState {
        persistSticky?: boolean;
      },
    ) => void;
@@ -3062,7 +3076,7 @@ index 58223a07..79cf7718 100644
    setRuntimeMode: (
      threadRef: ComposerThreadTarget,
      runtimeMode: RuntimeMode | null | undefined,
-@@ -3766,6 +3772,17 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
+@@ -3790,6 +3796,17 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
              };
            });
          },
@@ -3081,10 +3095,10 @@ index 58223a07..79cf7718 100644
            const threadKey = resolveComposerDraftKey(get(), threadRef) ?? "";
            if (threadKey.length === 0) {
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 918aa68a..845585e9 100644
+index 2c530d7c..ba406cdd 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -9762,10 +9762,8 @@
+@@ -4720,10 +4720,8 @@
    "32cf7644d9c2ba41": "Standard",
    "ec8f64656b3d83a8": "An",
    "5247616dc4bf5c38": "Aus",
@@ -3096,7 +3110,7 @@ index 918aa68a..845585e9 100644
    "1ed68d1bf9db2d7a": "Keine Aufwandsstufen",
    "c4a614427d045f96": "Abbrechen",
    "b4707ca271ed6492": "Ablehnen",
-@@ -23852,5 +23850,8 @@
+@@ -13403,5 +13401,8 @@
    "b0682a61894cc9c4": "Tags…",
    "17d59711ffe600e9": "Alle Tags anzeigen",
    "d6a86add47595d51": ["Nach Tag ", ["tag"], " filtern"],
@@ -3107,10 +3121,10 @@ index 918aa68a..845585e9 100644
 +  "12cf096dc7f93d43": "Standard"
  }
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index 27f54ab6..c43e4d98 100644
+index 5b639d0f..a6dd9b1d 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -9525,10 +9525,8 @@
+@@ -4056,10 +4056,8 @@
    "32cf7644d9c2ba41": "Default",
    "ec8f64656b3d83a8": "On",
    "5247616dc4bf5c38": "Off",
@@ -3122,7 +3136,7 @@ index 27f54ab6..c43e4d98 100644
    "1ed68d1bf9db2d7a": "No effort levels",
    "c4a614427d045f96": "Cancel",
    "b4707ca271ed6492": "Decline",
-@@ -23473,5 +23471,8 @@
+@@ -12615,5 +12613,8 @@
    "b0682a61894cc9c4": "Tags…",
    "17d59711ffe600e9": "Show all tags",
    "d6a86add47595d51": ["Filter by tag ", ["tag"]],
@@ -3133,10 +3147,10 @@ index 27f54ab6..c43e4d98 100644
 +  "12cf096dc7f93d43": "Standard"
  }
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index e374b53a..c57b235e 100644
+index 2acb6c8e..d54ac88f 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -9668,10 +9668,8 @@
+@@ -4550,10 +4550,8 @@
    "32cf7644d9c2ba41": "Predeterminado",
    "ec8f64656b3d83a8": "Activado",
    "5247616dc4bf5c38": "Desactivado",
@@ -3148,7 +3162,7 @@ index e374b53a..c57b235e 100644
    "1ed68d1bf9db2d7a": "Sin niveles de esfuerzo",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Rechazar",
-@@ -23781,5 +23779,8 @@
+@@ -13149,5 +13147,8 @@
    "b0682a61894cc9c4": "Etiquetas…",
    "17d59711ffe600e9": "Mostrar todas las etiquetas",
    "d6a86add47595d51": ["Filtrar por la etiqueta ", ["tag"]],
@@ -3159,10 +3173,10 @@ index e374b53a..c57b235e 100644
 +  "12cf096dc7f93d43": "Estándar"
  }
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 2468a700..eec6b983 100644
+index 716c328d..08a7a51e 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -9730,10 +9730,8 @@
+@@ -4581,10 +4581,8 @@
    "32cf7644d9c2ba41": "Par défaut",
    "ec8f64656b3d83a8": "Activé",
    "5247616dc4bf5c38": "Désactivé",
@@ -3174,7 +3188,7 @@ index 2468a700..eec6b983 100644
    "1ed68d1bf9db2d7a": "Aucun niveau d’effort",
    "c4a614427d045f96": "Annuler",
    "b4707ca271ed6492": "Refuser",
-@@ -23889,5 +23887,8 @@
+@@ -13208,5 +13206,8 @@
    "b0682a61894cc9c4": "Étiquettes…",
    "17d59711ffe600e9": "Afficher toutes les étiquettes",
    "d6a86add47595d51": ["Filtrer par l'étiquette ", ["tag"]],
@@ -3185,10 +3199,10 @@ index 2468a700..eec6b983 100644
 +  "12cf096dc7f93d43": "Standard"
  }
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 3fda7733..e3b05de4 100644
+index 0649c098..e6993301 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -9174,10 +9174,8 @@
+@@ -4624,10 +4624,8 @@
    "32cf7644d9c2ba41": "デフォルト",
    "ec8f64656b3d83a8": "オン",
    "5247616dc4bf5c38": "オフ",
@@ -3200,7 +3214,7 @@ index 3fda7733..e3b05de4 100644
    "1ed68d1bf9db2d7a": "推論レベルはありません",
    "c4a614427d045f96": "キャンセル",
    "b4707ca271ed6492": "拒否",
-@@ -22707,5 +22705,8 @@
+@@ -13231,5 +13229,8 @@
    "b0682a61894cc9c4": "タグ…",
    "17d59711ffe600e9": "すべてのタグを表示",
    "d6a86add47595d51": ["タグ ", ["tag"], " で絞り込む"],
@@ -3211,10 +3225,10 @@ index 3fda7733..e3b05de4 100644
 +  "12cf096dc7f93d43": "標準"
  }
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 68d932f9..d0fd68f4 100644
+index 5b666a7e..286f3c0e 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -9063,10 +9063,8 @@
+@@ -3862,10 +3862,8 @@
    "32cf7644d9c2ba41": "기본값",
    "ec8f64656b3d83a8": "켜짐",
    "5247616dc4bf5c38": "꺼짐",
@@ -3226,7 +3240,7 @@ index 68d932f9..d0fd68f4 100644
    "1ed68d1bf9db2d7a": "추론 수준 없음",
    "c4a614427d045f96": "취소",
    "b4707ca271ed6492": "거부",
-@@ -22526,5 +22524,8 @@
+@@ -12389,5 +12387,8 @@
    "b0682a61894cc9c4": "태그…",
    "17d59711ffe600e9": "모든 태그 표시",
    "d6a86add47595d51": ["태그 ", ["tag"], "(으)로 필터링"],
@@ -3237,10 +3251,10 @@ index 68d932f9..d0fd68f4 100644
 +  "12cf096dc7f93d43": "표준"
  }
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 641ca34a..95640b7a 100644
+index c8124eaf..22783228 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -10654,10 +10654,8 @@
+@@ -5059,10 +5059,8 @@
    "32cf7644d9c2ba41": "Domyślne",
    "ec8f64656b3d83a8": "Włączone",
    "5247616dc4bf5c38": "Wyłączone",
@@ -3252,7 +3266,7 @@ index 641ca34a..95640b7a 100644
    "1ed68d1bf9db2d7a": "Brak poziomów wysiłku",
    "c4a614427d045f96": "Anuluj",
    "b4707ca271ed6492": "Odrzuć",
-@@ -25484,5 +25482,8 @@
+@@ -13963,5 +13961,8 @@
    "b0682a61894cc9c4": "Tagi…",
    "17d59711ffe600e9": "Pokaż wszystkie tagi",
    "d6a86add47595d51": ["Filtruj według tagu ", ["tag"]],
@@ -3263,10 +3277,10 @@ index 641ca34a..95640b7a 100644
 +  "12cf096dc7f93d43": "Standardowy"
  }
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index 038e8cff..3921db2e 100644
+index c0515620..6a11fe6d 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -9708,10 +9708,8 @@
+@@ -4514,10 +4514,8 @@
    "32cf7644d9c2ba41": "Padrão",
    "ec8f64656b3d83a8": "Ativado",
    "5247616dc4bf5c38": "Desativado",
@@ -3278,7 +3292,7 @@ index 038e8cff..3921db2e 100644
    "1ed68d1bf9db2d7a": "Nenhum nível de esforço",
    "c4a614427d045f96": "Cancelar",
    "b4707ca271ed6492": "Recusar",
-@@ -23790,5 +23788,8 @@
+@@ -13109,5 +13107,8 @@
    "b0682a61894cc9c4": "Tags…",
    "17d59711ffe600e9": "Mostrar todas as tags",
    "d6a86add47595d51": ["Filtrar pela tag ", ["tag"]],
@@ -3289,10 +3303,10 @@ index 038e8cff..3921db2e 100644
 +  "12cf096dc7f93d43": "Padrão"
  }
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index cf5804cd..f079f6fd 100644
+index 5c3e7a54..f9f688f1 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -10572,10 +10572,8 @@
+@@ -4947,10 +4947,8 @@
    "32cf7644d9c2ba41": "По умолчанию",
    "ec8f64656b3d83a8": "Вкл.",
    "5247616dc4bf5c38": "Выкл.",
@@ -3304,7 +3318,7 @@ index cf5804cd..f079f6fd 100644
    "1ed68d1bf9db2d7a": "Нет уровней усилия",
    "c4a614427d045f96": "Отменить",
    "b4707ca271ed6492": "Отклонить",
-@@ -25324,5 +25322,8 @@
+@@ -13893,5 +13891,8 @@
    "b0682a61894cc9c4": "Теги…",
    "17d59711ffe600e9": "Показать все теги",
    "d6a86add47595d51": ["Фильтровать по тегу ", ["tag"]],
@@ -3315,10 +3329,10 @@ index cf5804cd..f079f6fd 100644
 +  "12cf096dc7f93d43": "Стандартно"
  }
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index d1410c16..9e34e2b9 100644
+index 6dda0de2..f959b205 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -9624,10 +9624,8 @@
+@@ -4308,10 +4308,8 @@
    "32cf7644d9c2ba41": "Standard",
    "ec8f64656b3d83a8": "På",
    "5247616dc4bf5c38": "Av",
@@ -3330,7 +3344,7 @@ index d1410c16..9e34e2b9 100644
    "1ed68d1bf9db2d7a": "Inga ansträngningsnivåer",
    "c4a614427d045f96": "Avbryt",
    "b4707ca271ed6492": "Avböj",
-@@ -23614,5 +23612,8 @@
+@@ -12889,5 +12887,8 @@
    "b0682a61894cc9c4": "Taggar…",
    "17d59711ffe600e9": "Visa alla taggar",
    "d6a86add47595d51": ["Filtrera efter taggen ", ["tag"]],
@@ -3341,10 +3355,10 @@ index d1410c16..9e34e2b9 100644
 +  "12cf096dc7f93d43": "Standard"
  }
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index 4d9eb897..0aaeefd4 100644
+index af0d498e..3e010407 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -8863,10 +8863,8 @@
+@@ -3659,10 +3659,8 @@
    "32cf7644d9c2ba41": "默认",
    "ec8f64656b3d83a8": "开启",
    "5247616dc4bf5c38": "关闭",
@@ -3356,7 +3370,7 @@ index 4d9eb897..0aaeefd4 100644
    "1ed68d1bf9db2d7a": "没有可选的推理强度",
    "c4a614427d045f96": "取消",
    "b4707ca271ed6492": "拒绝",
-@@ -22138,5 +22136,8 @@
+@@ -12176,5 +12174,8 @@
    "b0682a61894cc9c4": "标签…",
    "17d59711ffe600e9": "显示所有标签",
    "d6a86add47595d51": ["按标签 ", ["tag"], " 筛选"],

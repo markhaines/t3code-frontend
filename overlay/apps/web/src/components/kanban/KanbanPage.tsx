@@ -7,13 +7,10 @@ import type {
 import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
 import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import {
-  DEFAULT_SERVER_SETTINGS,
-  type EnvironmentId,
-  type ModelSelection,
-  type ProjectId,
-  type ThreadGroup,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { createModelSelection } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { useNavigate, useRouter } from "@tanstack/react-router";

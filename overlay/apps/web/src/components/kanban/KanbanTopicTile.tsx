@@ -1,4 +1,5 @@
-import type { ProjectIconColor, ThreadGroup } from "@t3tools/contracts";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type { ProjectIconColor } from "@t3tools/contracts/project";
 import { MessageSquareIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";

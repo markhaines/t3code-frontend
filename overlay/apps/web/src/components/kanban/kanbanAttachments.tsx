@@ -1,11 +1,11 @@
 /* oxlint-disable t3code/no-untranslated-copy -- personal Chinese kanban fork */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   type ChatAttachment,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/chatAttachment";
 import { FileIcon, PaperclipIcon, XIcon } from "lucide-react";
 import { useRef } from "react";
 

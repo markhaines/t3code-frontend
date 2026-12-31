@@ -3,7 +3,8 @@ import {
   type EnvironmentThreadShell,
   resolveThreadWorkingStartedAt,
 } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId, ProjectId, ThreadGroup } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
 
 import type { CollectionStatus } from "./kanbanStorage";
 

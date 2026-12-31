@@ -1,0 +1,104 @@
+diff --git a/apps/web/src/components/sidebar/SidebarChrome.tsx b/apps/web/src/components/sidebar/SidebarChrome.tsx
+index 42cda2f2..76cb7890 100644
+--- a/apps/web/src/components/sidebar/SidebarChrome.tsx
++++ b/apps/web/src/components/sidebar/SidebarChrome.tsx
+@@ -4,10 +4,12 @@ import {
+   ChartNoAxesColumnIcon,
+   GiftIcon,
+   KanbanSquareIcon,
++  MoonIcon,
+   SettingsIcon,
++  SunIcon,
+ } from "lucide-react";
+ import type { ReactNode } from "react";
+-import { T, useGT } from "gt-react";
++import { T, useGT, useMessages } from "gt-react";
+ import { memo } from "react";
+ import { Link, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+ 
+@@ -24,8 +26,10 @@ import {
+ import { hasMcpFailuresAtom } from "../../state/presentation";
+ import { primaryServerKeybindingsAtom } from "../../state/server";
+ import { useWrappedUnopened } from "../../state/wrappedNotice";
++import { setAppearanceMode, useRenderedAppearance } from "../../hooks/useTheme";
+ import { cn } from "../../lib/utils";
+ import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
++import { notifyThemeSaveFailure } from "../CommandPaletteThemeItems";
+ import { T3Wordmark } from "../T3Wordmark";
+ import {
+   resolveEnvironmentIdentificationPillLabel,
+@@ -245,6 +249,22 @@ function SidebarUtilityItem({
+   );
+ }
+ 
++export function SidebarThemeToggle() {
++  const gt = useGT();
++  const messages = useMessages();
++  const isDark = useRenderedAppearance() === "dark";
++  const Icon = isDark ? SunIcon : MoonIcon;
++  return (
++    <SidebarUtilityItem
++      icon={<Icon className="size-4.5" />}
++      label={isDark ? gt`Switch to light mode` : gt`Switch to dark mode`}
++      onClick={() => {
++        if (!setAppearanceMode(isDark ? "light" : "dark")) notifyThemeSaveFailure(messages);
++      }}
++    />
++  );
++}
++
+ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+   const navigate = useNavigate();
+   const navigateToMainApp = useNavigateToMainApp();
+@@ -331,6 +351,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+             label={gt`Settings`}
+             onClick={handleSettingsClick}
+           />
++          <SidebarThemeToggle />
+           {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (
+             <SidebarUtilityItem
+               icon={<PullRequestGlyph.pullRequest className="size-4.5" />}
+diff --git a/apps/web/src/components/sidebar/SidebarThemeToggle.browser.test.tsx b/apps/web/src/components/sidebar/SidebarThemeToggle.browser.test.tsx
+new file mode 100644
+index 00000000..7f9210dd
+--- /dev/null
++++ b/apps/web/src/components/sidebar/SidebarThemeToggle.browser.test.tsx
+@@ -0,0 +1,23 @@
++import { expect, it } from "vite-plus/test";
++import { page } from "vite-plus/test/browser";
++
++import { setAppearanceMode } from "../../hooks/useTheme";
++import { render } from "../../../test/render";
++import { SidebarProvider } from "../ui/sidebar";
++import { SidebarThemeToggle } from "./SidebarChrome";
++
++it("switches between light and dark mode", async () => {
++  using _storage = { [Symbol.dispose]: () => localStorage.clear() };
++  setAppearanceMode("light");
++  await using _ = await render(
++    <SidebarProvider>
++      <SidebarThemeToggle />
++    </SidebarProvider>,
++  );
++  const isDark = () => document.documentElement.classList.contains("dark");
++
++  await page.getByRole("button", { name: "Switch to dark mode" }).click();
++  await expect.poll(isDark).toBe(true);
++  await page.getByRole("button", { name: "Switch to light mode" }).click();
++  await expect.poll(isDark).toBe(false);
++});
+diff --git a/apps/web/src/components/sidebar/SidebarUpdatePill.browser.test.tsx b/apps/web/src/components/sidebar/SidebarUpdatePill.browser.test.tsx
+index 16205ef6..d8e1fdb3 100644
+--- a/apps/web/src/components/sidebar/SidebarUpdatePill.browser.test.tsx
++++ b/apps/web/src/components/sidebar/SidebarUpdatePill.browser.test.tsx
+@@ -217,8 +217,8 @@ describe("SidebarUpdatePill install", () => {
+ 
+ describe("SidebarChromeFooter at the narrowest sidebar", () => {
+   it.each([
+-    ["one update button", "up-to-date", 6],
+-    ["the manual update notice and Update everything", "manual", 7],
++    ["one update button", "up-to-date", 8],
++    ["the manual update notice and Update everything", "manual", 9],
+   ] as const)("keeps every button inside with %s", async (_, status, count) => {
+     await page.viewport(1280, 800);
+     setup({ ...nightlyUpdate([]), status }, { hasUpdates: true });

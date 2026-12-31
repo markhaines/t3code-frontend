@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/ChatView.tsx b/apps/web/src/components/ChatView.tsx
-index b44df176..2a30713e 100644
+index c2dc3f3c..af76747c 100644
 --- a/apps/web/src/components/ChatView.tsx
 +++ b/apps/web/src/components/ChatView.tsx
-@@ -251,6 +251,7 @@ import {
+@@ -265,6 +265,7 @@ import {
    useThreadHandoffBannerItem,
  } from "./chat/ThreadHandoffBanner";
  import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
@@ -10,26 +10,31 @@ index b44df176..2a30713e 100644
  import { ComposerContextPermissions } from "./ComposerContextPermissions";
  import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
  import { isEditableFocused } from "../lib/editableFocus";
-@@ -1315,6 +1316,18 @@ export default function ChatView(props: ChatViewProps) {
+@@ -1264,6 +1265,23 @@ export default function ChatView(props: ChatViewProps) {
    })();
    const activeThreadRef = useActiveThreadRef(activeThread);
    const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
++  // Every tool row, which only these drivers' speed needs; other threads skip the updates.
++  const speedDriver = activeProviderThread?.driver;
++  const speedRows = useQuietThreadVisibleTurnItems(
++    speedDriver === "codex" || speedDriver === "opencode" ? routeThreadDetailRef : null,
++  );
 +  const tokenStats = useTokenStats(
 +    activeThreadLiveTokenUsage,
 +    activeThreadKey,
 +    finalStepFor(
-+      activeProviderThread?.driver,
++      speedDriver,
 +      serverProjection?.providerTurns.find(
 +        (turn) => turn.tokenUsage === activeThreadLiveTokenUsage,
 +      ),
-+      serverVisibleTurnItems ?? [],
++      speedRows,
 +    ),
 +    latestTurnTotals(serverProjection?.providerTurns ?? [], activeProviderThread?.id),
 +  );
    const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
      activeThreadRef?.environmentId ?? null,
    );
-@@ -4824,6 +4837,7 @@ export default function ChatView(props: ChatViewProps) {
+@@ -4892,6 +4910,7 @@ export default function ChatView(props: ChatViewProps) {
                      model: activeUsageModel,
                      sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
                      contextWindow: activeContextWindow,
@@ -38,10 +43,10 @@ index b44df176..2a30713e 100644
                    taskList={detailsTaskList}
                  />
 diff --git a/apps/web/src/components/chat/ThreadDetailsPanel.tsx b/apps/web/src/components/chat/ThreadDetailsPanel.tsx
-index d26e4a1b..b4dc9a42 100644
+index 9905562a..33586f38 100644
 --- a/apps/web/src/components/chat/ThreadDetailsPanel.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsPanel.tsx
-@@ -351,7 +351,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
+@@ -352,7 +352,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
            ) : null,
            context:
              visible.context && props.usage.contextWindow ? (
@@ -54,7 +59,7 @@ index d26e4a1b..b4dc9a42 100644
            machineLoad: visible.machineLoad ? (
              <ThreadDetailsMachineLoad environmentId={props.environmentId} />
 diff --git a/apps/web/src/components/chat/ThreadDetailsUsage.tsx b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
-index f2a6a705..bc03a783 100644
+index 3d70dd87..4ac842dd 100644
 --- a/apps/web/src/components/chat/ThreadDetailsUsage.tsx
 +++ b/apps/web/src/components/chat/ThreadDetailsUsage.tsx
 @@ -30,6 +30,7 @@ import { useNowMinute } from "../../hooks/useNowMinute";
@@ -97,7 +102,7 @@ index f2a6a705..bc03a783 100644
    const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
    const used =
      maxTokens !== null && usage.usedPercentage !== null
-@@ -414,6 +422,32 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
+@@ -437,6 +445,32 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
              </>
            }
          />
@@ -336,11 +341,11 @@ index 00000000..378745a3
 +});
 diff --git a/apps/web/src/components/chat/tokenStats.ts b/apps/web/src/components/chat/tokenStats.ts
 new file mode 100644
-index 00000000..0eef8318
+index 00000000..4d89c9cf
 --- /dev/null
 +++ b/apps/web/src/components/chat/tokenStats.ts
 @@ -0,0 +1,193 @@
-+import type { OrchestrationV2ProviderTurnTokenUsage } from "@t3tools/contracts";
++import type { OrchestrationV2ProviderTurnTokenUsage } from "@t3tools/contracts/orchestrationV2";
 +import * as DateTime from "effect/DateTime";
 +import { useState } from "react";
 +

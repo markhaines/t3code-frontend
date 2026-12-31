@@ -1,4 +1,5 @@
-import type { EnvironmentId, ModelSelection, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 
 export type KanbanViewMode = "board" | "projects" | "list";
 export type KanbanScopeFilter = "all" | "human" | "auto";

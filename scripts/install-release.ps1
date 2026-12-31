@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Repo = "markhaines/t3code-frontend"
-$FallbackTag = "v0.1.17-frontend.8"
+$FallbackTag = "v0.1.18-frontend.1"
 if ([string]::IsNullOrWhiteSpace($Tag)) {
   try {
     $Latest = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ "User-Agent" = "t3code-frontend-installer" }

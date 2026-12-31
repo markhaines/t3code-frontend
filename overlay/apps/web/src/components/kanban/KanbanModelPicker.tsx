@@ -1,11 +1,9 @@
 /* oxlint-disable t3code/no-untranslated-copy -- personal Chinese kanban fork */
 import { useAtomValue } from "@effect/atom-react";
-import {
-  DEFAULT_SERVER_SETTINGS,
-  type EnvironmentId,
-  type ModelSelection,
-  type ProviderInstanceId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { createModelSelection, normalizeModelSlug } from "@t3tools/shared/model";
 import { useMessages } from "gt-react";
 import { CpuIcon } from "lucide-react";

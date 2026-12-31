@@ -1,13 +1,13 @@
 diff --git a/apps/web/src/components/chat/ModelPickerContent.tsx b/apps/web/src/components/chat/ModelPickerContent.tsx
-index 47709ea8..14acff60 100644
+index 7fce66c2..e7dcc286 100644
 --- a/apps/web/src/components/chat/ModelPickerContent.tsx
 +++ b/apps/web/src/components/chat/ModelPickerContent.tsx
-@@ -75,7 +75,9 @@ import {
+@@ -74,7 +74,9 @@ import {
    shouldShowInstanceBadge,
    type ProviderInstanceEntry,
  } from "../../providerInstances";
--import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
-+import { providerModelKey, recentModelRanks, sortProviderModelItems } from "../../modelOrdering";
+-import { providerModelKey, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
++import { providerModelKey, recentModelRanks, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
 +import { useQuietThreadShells } from "../../state/entities";
 +import { useNowMinute } from "../../hooks/useNowMinute";
  import { hasRuntimeModelCatalog } from "../../providerModels";
@@ -31,7 +31,7 @@ index 47709ea8..14acff60 100644
    const [expandedLegacyInstances, setExpandedLegacyInstances] = useState(
      () =>
        new Set<ProviderInstanceId>(
-@@ -661,7 +674,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -662,7 +675,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      for (const model of flatModels) {
        if (!matchesLockedProvider(model)) continue;
        const isFavorite = favoritesSet.has(providerModelKey(model.instanceId, model.slug));
@@ -40,7 +40,7 @@ index 47709ea8..14acff60 100644
        if (model.isLegacy && !isFavorite) {
          tabsWithLegacyRow.add(model.instanceId);
        } else {
-@@ -725,12 +738,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -726,12 +739,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      if (lockedProvider !== null) {
        result = result.filter((m) => matchesLockedProvider(m));
        if (selectedInstanceId === "favorites") {
@@ -55,7 +55,7 @@ index 47709ea8..14acff60 100644
      } else {
        result = result.filter((m) => m.instanceId === selectedInstanceId);
      }
-@@ -739,6 +752,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -740,6 +753,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
        favoriteModelKeys: favoritesSet,
        groupFavorites: selectedInstanceId !== "favorites",
        instanceOrder: selectedInstanceId === "favorites" ? instanceOrder : [],
@@ -63,7 +63,7 @@ index 47709ea8..14acff60 100644
      });
    })();
  
-@@ -887,6 +901,24 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -888,6 +902,24 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
        ),
      ))();
  
@@ -88,7 +88,7 @@ index 47709ea8..14acff60 100644
    const modelJumpLabelByKey = modelJumpLabelsByKey(
      modelJumpModelKeys,
      keybindings,
-@@ -909,6 +941,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -910,6 +942,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
      badgedInstanceIds,
      badgeTextByInstanceId,
      favoritesSet,
@@ -96,7 +96,7 @@ index 47709ea8..14acff60 100644
      modelJumpLabelByKey,
      activeModelKey,
      selectedModelKeySet,
-@@ -1229,34 +1262,42 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
+@@ -1231,35 +1264,43 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                  }
                  const disabledReason =
                    getModelDisabledReason?.(model.instanceId, model.slug) ?? null;
@@ -125,6 +125,7 @@ index 47709ea8..14acff60 100644
 -                    providerBadgeText={badgeTextByInstanceId.get(model.instanceId)}
 -                    showNewBadge={model.badge === "new"}
 -                    unavailable={model.isUnavailable === true}
+-                    notice={model.notice}
 -                    jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}
 -                    disabledReason={disabledReason}
 -                    onToggleFavorite={toggleFavorite}
@@ -158,6 +159,7 @@ index 47709ea8..14acff60 100644
 +                      providerBadgeText={badgeTextByInstanceId.get(model.instanceId)}
 +                      showNewBadge={model.badge === "new"}
 +                      unavailable={model.isUnavailable === true}
++                      notice={model.notice}
 +                      jumpLabel={modelJumpLabelByKey.get(modelKey) ?? null}
 +                      disabledReason={disabledReason}
 +                      onToggleFavorite={toggleFavorite}
@@ -168,14 +170,14 @@ index 47709ea8..14acff60 100644
              />
 diff --git a/apps/web/src/modelOrdering.test.ts b/apps/web/src/modelOrdering.test.ts
 new file mode 100644
-index 00000000..dc2fee24
+index 00000000..9dbe1de9
 --- /dev/null
 +++ b/apps/web/src/modelOrdering.test.ts
 @@ -0,0 +1,40 @@
-+import type { ProviderInstanceId } from "@t3tools/contracts";
++import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 +import { describe, expect, it } from "vite-plus/test";
 +
-+import { recentModelRanks, sortProviderModelItems } from "./modelOrdering";
++import { recentModelRanks, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
 +
 +const codex = "codex" as ProviderInstanceId;
 +const claude = "claude" as ProviderInstanceId;
@@ -212,10 +214,10 @@ index 00000000..dc2fee24
 +    expect(sorted.map((item) => item.slug)).toEqual(["gpt", "opus"]);
 +  });
 +});
-diff --git a/apps/web/src/modelOrdering.ts b/apps/web/src/modelOrdering.ts
-index c8b5d9ce..0b6c1c16 100644
---- a/apps/web/src/modelOrdering.ts
-+++ b/apps/web/src/modelOrdering.ts
+diff --git a/packages/client-runtime/src/modelOrdering.ts b/packages/client-runtime/src/modelOrdering.ts
+index 2279e45a..68541535 100644
+--- a/packages/client-runtime/src/modelOrdering.ts
++++ b/packages/client-runtime/src/modelOrdering.ts
 @@ -61,9 +61,12 @@ export function sortProviderModelItems<T extends ProviderModelItem>(
      readonly favoriteModelKeys?: ReadonlySet<string> | ReadonlyArray<string>;
      readonly groupFavorites?: boolean;
