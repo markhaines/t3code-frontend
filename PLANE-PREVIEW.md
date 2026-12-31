@@ -1,6 +1,6 @@
 # Plane in native Issues
 
-Local preview for T3 Code v0.1.17 with the frontend.8 mods. The normal frontend release stays unchanged. Plane requires the paired server because that process holds the credential, resolves bindings and makes the API requests. No Linear account or MCP bridge is involved.
+Local preview for T3 Code v0.1.18 with all the fork mods. The normal frontend release stays unchanged. Plane requires the paired server because that process holds the credential, resolves bindings and makes the API requests. No Linear account or MCP bridge is involved.
 
 ## Build and test
 
@@ -39,7 +39,7 @@ The server integration test uses temporary secrets and SQLite with mocked HTTPS.
 
 The Air runs Plane directly in the regular T3 Code (Beta) app. Select the Air environment, open Settings and search for Plane. The Issue trackers section is below Source control providers. Connecting Plane and binding projects are separate actions. Other machines still run their own servers.
 
-The desktop package uses the compiled server modules from the build above. Run `node scripts/plane-macos/package-server.mjs ORIGINAL_ASAR SERVER_DIST NEW_ASAR` on the mini. It requires the exact v0.1.17 macOS archive, preserves its desktop code and native dependencies and prints the new Electron archive header hash. Stage a copy of the app, replace Contents/Resources/app.asar and set the matching ElectronAsarIntegrity hash in Contents/Info.plist. Sign the outer bundle locally with hardened runtime and the normal app security entitlements excluding vendor-only identity, associated domains and keychain groups. Verify with codesign before swapping. Deploy the matching web dist to the existing custom frontend directory. A frontend ZIP alone cannot add the tracker.
+The desktop package uses the compiled server modules from the build above. Run `node scripts/plane-macos/package-server.mjs ORIGINAL_ASAR SERVER_DIST NEW_ASAR` on the mini. It requires the exact v0.1.18 macOS archive, preserves its desktop code and native dependencies and prints the new Electron archive header hash. Stage a copy of the app, replace Contents/Resources/app.asar and set the matching ElectronAsarIntegrity hash in Contents/Info.plist. Sign the outer bundle locally with hardened runtime and the normal app security entitlements excluding vendor-only identity, associated domains and keychain groups. Verify with codesign before swapping. Deploy the matching web dist to the existing custom frontend directory. A frontend ZIP alone cannot add the tracker.
 
 The original signed app and frontend are in `~/Library/Application Support/T3 Local Builds/air-39525b3/` as `original.bundle` and `original-frontend`. To roll back, quit T3, move the modified app and frontend aside, and restore these to `~/Applications/T3 Code (Beta).app` and `~/.t3code-kanban/dist`. Keep `~/.t3` in place. A vendor update can replace the server. Local signing can prompt for Safe Storage access and affect passkeys.
 

@@ -1,5 +1,5 @@
 diff --git a/apps/server/src/issue/IssueService.test.ts b/apps/server/src/issue/IssueService.test.ts
-index e138a710..2a256391 100644
+index a57a8e15..c97a6172 100644
 --- a/apps/server/src/issue/IssueService.test.ts
 +++ b/apps/server/src/issue/IssueService.test.ts
 @@ -1,3 +1,8 @@
@@ -11,7 +11,7 @@ index e138a710..2a256391 100644
  import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
  import * as NodeServices from "@effect/platform-node/NodeServices";
  import { describe, expect, it } from "@effect/vitest";
-@@ -881,3 +886,91 @@ describe("IssueService with a standalone tracker", () => {
+@@ -946,3 +951,91 @@ describe("IssueService with a standalone tracker", () => {
      }).pipe(Effect.scoped),
    );
  });
@@ -104,10 +104,10 @@ index e138a710..2a256391 100644
 +  }).pipe(Effect.provide(services), Effect.ensuring(Effect.sync(() => vi.unstubAllGlobals())));
 +});
 diff --git a/apps/server/src/issue/IssueService.ts b/apps/server/src/issue/IssueService.ts
-index 0c1194e4..d22fa58b 100644
+index 52104905..11b72ec2 100644
 --- a/apps/server/src/issue/IssueService.ts
 +++ b/apps/server/src/issue/IssueService.ts
-@@ -382,7 +382,7 @@ const make = Effect.gen(function* () {
+@@ -417,7 +417,7 @@ const make = Effect.gen(function* () {
      api: StandaloneIssueTrackerApi,
    ): Effect.Effect<SupportedProject & { readonly writable: boolean }, IssueError> => {
      const host = ref.host?.trim().toLowerCase();
@@ -116,7 +116,7 @@ index 0c1194e4..d22fa58b 100644
        return Effect.fail(new IssueUnavailableError({ reason: "tracker-unsupported" }));
      }
      return projects.getShell(ref.projectId).pipe(
-@@ -438,11 +438,11 @@ const make = Effect.gen(function* () {
+@@ -473,11 +473,11 @@ const make = Effect.gen(function* () {
            const own = onHost.find(
              (candidate) => candidate.scope.toLowerCase() === scope.toLowerCase(),
            );
@@ -130,7 +130,7 @@ index 0c1194e4..d22fa58b 100644
          }),
        ),
      );
-@@ -572,7 +572,7 @@ const make = Effect.gen(function* () {
+@@ -613,7 +613,7 @@ const make = Effect.gen(function* () {
              errors.push({
                projectId: project.project.id,
                projectTitle: forked
@@ -139,7 +139,7 @@ index 0c1194e4..d22fa58b 100644
                  : project.project.title,
                message: trackerDetail(page.failure),
              });
-@@ -667,7 +667,10 @@ const make = Effect.gen(function* () {
+@@ -723,7 +723,10 @@ const make = Effect.gen(function* () {
    const detail: IssueService["Service"]["detail"] = (input) =>
      requireProject(input).pipe(
        Effect.tap((project) =>
@@ -149,9 +149,9 @@ index 0c1194e4..d22fa58b 100644
 +          ? invalidateDetail(project, input.key)
 +          : Effect.void,
        ),
-       Effect.flatMap((project) =>
-         Cache.get(
-@@ -938,15 +941,40 @@ const make = Effect.gen(function* () {
+       Effect.flatMap((project) => {
+         const read = (brief: boolean) =>
+@@ -1010,15 +1013,40 @@ const make = Effect.gen(function* () {
        // A link names its server's port; a binding does only when its remote or web URL did.
        const authority = new URL(url).host.toLowerCase();
        const { supported } = yield* listProjects({ host: link.host, authority });
@@ -195,7 +195,7 @@ index 0c1194e4..d22fa58b 100644
            preferFirst(
              candidates.filter(
                (project) => project.scope.toLowerCase() === gitHost?.link.scopeAlias,
-@@ -957,7 +985,7 @@ const make = Effect.gen(function* () {
+@@ -1029,7 +1057,7 @@ const make = Effect.gen(function* () {
          const served = {
            ...lender,
            scope: own === undefined ? link.scope : lender.scope,
@@ -204,7 +204,7 @@ index 0c1194e4..d22fa58b 100644
          };
          const resolved = {
            projectId: lender.project.id,
-@@ -1034,7 +1062,7 @@ const make = Effect.gen(function* () {
+@@ -1106,7 +1134,7 @@ const make = Effect.gen(function* () {
            .getIssue({
              cwd: found.lender.project.workspaceRoot,
              host: found.lender.host,
@@ -214,16 +214,16 @@ index 0c1194e4..d22fa58b 100644
            })
            .pipe(Effect.mapError(toIssueError("resolveUrl")), Effect.result);
 diff --git a/apps/server/src/issue/IssueTrackerRegistry.ts b/apps/server/src/issue/IssueTrackerRegistry.ts
-index 6a0fad60..c67f65d9 100644
+index 92613c0b..2100c567 100644
 --- a/apps/server/src/issue/IssueTrackerRegistry.ts
 +++ b/apps/server/src/issue/IssueTrackerRegistry.ts
-@@ -41,6 +41,7 @@ export function fromTrackers(
+@@ -42,6 +42,7 @@ export function fromTrackers(
  const STANDALONE_TRACKERS = new Map([
    [IssueTrackerKind.make("linear"), () => import("@t3tools/issue-tracker-linear/server/driver")],
    [IssueTrackerKind.make("jira"), () => import("@t3tools/issue-tracker-jira/server/driver")],
 +  [IssueTrackerKind.make("plane"), () => import("./PlaneIssueTracker.ts")],
  ]);
-
+ 
  const make = Effect.gen(function* () {
 diff --git a/apps/server/src/issue/PlaneIssueTracker.test.ts b/apps/server/src/issue/PlaneIssueTracker.test.ts
 new file mode 100644
@@ -477,12 +477,16 @@ index 00000000..e263952d
 +});
 diff --git a/apps/server/src/issue/PlaneIssueTracker.ts b/apps/server/src/issue/PlaneIssueTracker.ts
 new file mode 100644
-index 00000000..52ec1e90
+index 00000000..fa418789
 --- /dev/null
 +++ b/apps/server/src/issue/PlaneIssueTracker.ts
-@@ -0,0 +1,522 @@
+@@ -0,0 +1,526 @@
 +import { createHash } from "node:crypto";
-+import { IssueTrackerKind, type IssueCapabilities, type IssueState } from "@t3tools/contracts";
++import {
++  IssueTrackerKind,
++  type IssueCapabilities,
++  type IssueState,
++} from "@t3tools/contracts/issue";
 +import {
 +  IssueTrackerError,
 +  type IssueTrackerCredential,
@@ -1004,10 +1008,10 @@ index 00000000..52ec1e90
 +  },
 +);
 diff --git a/apps/web/src/components/issue/IssueDetailPanel.browser.test.tsx b/apps/web/src/components/issue/IssueDetailPanel.browser.test.tsx
-index 98b4f7bf..93a81bdc 100644
+index 89ed16d1..866009ec 100644
 --- a/apps/web/src/components/issue/IssueDetailPanel.browser.test.tsx
 +++ b/apps/web/src/components/issue/IssueDetailPanel.browser.test.tsx
-@@ -84,6 +84,26 @@ vi.mock(import("~/state/issues"), async (original) => {
+@@ -85,6 +85,26 @@ vi.mock(import("~/state/issues"), async (original) => {
    const Cause = await import("effect/Cause");
    const actual = await original();
    const detailAtom = Atom.make(AsyncResult.success(detail));
@@ -1034,7 +1038,7 @@ index 98b4f7bf..93a81bdc 100644
    const serviceDeskDetail = {
      ...detail,
      tracker: "jira",
-@@ -127,13 +147,15 @@ vi.mock(import("~/state/issues"), async (original) => {
+@@ -128,13 +148,15 @@ vi.mock(import("~/state/issues"), async (original) => {
      issueEnvironment: {
        ...actual.issueEnvironment,
        detail: (({ input }: { input: { key: string } }) =>
@@ -1057,7 +1061,7 @@ index 98b4f7bf..93a81bdc 100644
        candidates: (() => candidatesAtom) as never,
        comment: { ...actual.issueEnvironment.comment, permissionAtom: () => allowed },
      },
-@@ -275,3 +297,23 @@ describe("IssueDetailPanel", () => {
+@@ -287,3 +309,23 @@ describe("IssueDetailPanel", () => {
        .toHaveAttribute("href", "https://github.com/owner/repo/issues/404#issuecomment-1");
    });
  });
@@ -1082,7 +1086,7 @@ index 98b4f7bf..93a81bdc 100644
 +    .not.toBeInTheDocument();
 +});
 diff --git a/apps/web/src/components/issue/IssueRow.tsx b/apps/web/src/components/issue/IssueRow.tsx
-index ba88eddf..747dae4d 100644
+index 78966880..a3e10724 100644
 --- a/apps/web/src/components/issue/IssueRow.tsx
 +++ b/apps/web/src/components/issue/IssueRow.tsx
 @@ -110,7 +110,11 @@ function IssueRowImpl({
@@ -1095,15 +1099,15 @@ index ba88eddf..747dae4d 100644
 +                  {entry.tracker === "plane" ? entry.scope.split("@")[0] : entry.scope}
 +                </span>
 +              ) : null}
-               {environmentLabel ? <span className="truncate">{environmentLabel}</span> : null}
-               {entry.labels.length > 0 ? (
-                 <span className="hidden min-w-0 items-center gap-1 @xl/issue-row-meta:flex">
+               {environmentLabel ? (
+                 <span dir="auto" className="truncate">
+                   {environmentLabel}
 diff --git a/apps/web/src/components/issue/IssuesPage.browser.test.tsx b/apps/web/src/components/issue/IssuesPage.browser.test.tsx
-index 2ca0bc9c..a043328f 100644
+index 965d10ee..665336fc 100644
 --- a/apps/web/src/components/issue/IssuesPage.browser.test.tsx
 +++ b/apps/web/src/components/issue/IssuesPage.browser.test.tsx
-@@ -238,3 +238,36 @@ describe("IssuesPage selection", () => {
-     expect(writeText).toHaveBeenCalledWith("https://github.com/owner/repo/issues/7");
+@@ -390,3 +390,36 @@ describe("IssuesPage selection", () => {
+     }
    });
  });
 +
@@ -1140,7 +1144,7 @@ index 2ca0bc9c..a043328f 100644
 +  expect(JSON.stringify(panelSurfaces())).toContain("LAB-42");
 +});
 diff --git a/apps/web/src/components/issue/issuePresentation.tsx b/apps/web/src/components/issue/issuePresentation.tsx
-index 50326153..69452b5b 100644
+index f265d26b..88ccd60a 100644
 --- a/apps/web/src/components/issue/issuePresentation.tsx
 +++ b/apps/web/src/components/issue/issuePresentation.tsx
 @@ -14,6 +14,7 @@ export const IssueGlyph = { issue: CircleDotIcon } as const;
@@ -1150,9 +1154,9 @@ index 50326153..69452b5b 100644
 +  plane: { providerName: "Plane", Icon: TicketIcon },
    jira: { providerName: "Jira", Icon: JiraIcon },
  };
-
+ 
 diff --git a/apps/web/src/components/settings/IssueTrackerSettings.tsx b/apps/web/src/components/settings/IssueTrackerSettings.tsx
-index 697dae90..49d2146d 100644
+index 01aa8e0e..32cd1a72 100644
 --- a/apps/web/src/components/settings/IssueTrackerSettings.tsx
 +++ b/apps/web/src/components/settings/IssueTrackerSettings.tsx
 @@ -11,7 +11,7 @@ import {
@@ -1162,17 +1166,17 @@ index 697dae90..49d2146d 100644
 -import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
 +import { TicketIcon, ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
  import { useState, type ElementType } from "react";
- import type {
-   EnvironmentId,
-@@ -42,6 +42,7 @@ type TrackerIcon = ElementType<{ className?: string }>;
-
+ import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+ import type { IssueTrackerConnection, IssueTrackerConnectionList } from "@t3tools/contracts/issue";
+@@ -38,6 +38,7 @@ type TrackerIcon = ElementType<{ className?: string }>;
+ 
  /** Web art per tracker kind; the server supplies everything else about a tracker. */
  const TRACKER_ICONS: Partial<Record<string, TrackerIcon>> = {
 +  plane: TicketIcon,
    jira: JiraIcon,
    linear: LinearIcon,
  };
-@@ -364,7 +365,11 @@ function ProjectBindings({
+@@ -360,7 +361,11 @@ function ProjectBindings({
      <>
        <SettingsRow
          title={gt`Projects`}
@@ -1185,7 +1189,7 @@ index 697dae90..49d2146d 100644
        />
        {projects.map((project) => {
          // A project bound to another tracker or account keeps that binding; this picker shows it unbound.
-@@ -407,7 +412,8 @@ function ProjectBindings({
+@@ -403,7 +408,8 @@ function ProjectBindings({
                      >
                        <span className="flex items-center gap-2">
                          <CheckboxMark checked={value.includes(scope.key)} />
@@ -1197,11 +1201,11 @@ index 697dae90..49d2146d 100644
                    ))}
 diff --git a/apps/web/src/components/settings/Plane.browser.test.tsx b/apps/web/src/components/settings/Plane.browser.test.tsx
 new file mode 100644
-index 00000000..af6898d3
+index 00000000..d3541d02
 --- /dev/null
 +++ b/apps/web/src/components/settings/Plane.browser.test.tsx
 @@ -0,0 +1,94 @@
-+import { EnvironmentId } from "@t3tools/contracts";
++import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 +import { expect, it, vi } from "vite-plus/test";
 +import { page, userEvent } from "vite-plus/test/browser";
 +import { render } from "../../../test/render";
@@ -1296,10 +1300,10 @@ index 00000000..af6898d3
 +  );
 +});
 diff --git a/apps/web/src/components/settings/settingsSearch.ts b/apps/web/src/components/settings/settingsSearch.ts
-index d016f029..ff9badd0 100644
+index a00f440c..262555b3 100644
 --- a/apps/web/src/components/settings/settingsSearch.ts
 +++ b/apps/web/src/components/settings/settingsSearch.ts
-@@ -1459,7 +1459,7 @@ const SETTINGS_SEARCH_ITEMS = [
+@@ -1531,7 +1531,7 @@ const SETTINGS_SEARCH_ITEMS = [
      title: msg("Issue trackers"),
      to: "/settings/source-control",
      scope: "environment-defaults",

@@ -9,7 +9,7 @@ const [original, dist, output] = process.argv.slice(2);
 const data = fs.readFileSync(original);
 const sha = input => createHash("sha256").update(input).digest("hex");
 const header = data.subarray(16,16+data.readUInt32LE(12));
-assert.equal(sha(header),"ee46afe0ad04b8df66f807d1946343b061ab1e18d3e121a4138e227c8a8761af","Expected official Air v0.1.17 archive");
+assert.equal(sha(header),"3483021d200a7bc3077215c9d6555301737eadfc9f0ce710cc490811d2f67d22","Expected official Air v0.1.18 archive");
 const tree = JSON.parse(header);
 const server = tree.files.apps.files.server.files.dist.files;
 const modules = fs.readdirSync(dist).filter(file=>file.endsWith(".mjs"));
